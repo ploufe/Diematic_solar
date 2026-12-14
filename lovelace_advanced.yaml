@@ -197,6 +197,28 @@ views:
           - entity: number.hot_water_temp_night
             name: "Cible Nuit"
 
+      # ==================== 🏖️ MODE VACANCES ====================
+      
+      - type: custom:mushroom-title-card
+        title: "🏖️ Mode Vacances"
+        subtitle: "Gestion de la protection antigel"
+
+      - type: custom:mushroom-entity-card
+        entity: switch.diematic_vacation_mode
+        name: "Activation Mode Vacances"
+        icon: mdi:beach
+        theme: Backend-selected
+        layout: vertical
+        
+      - type: entities
+        title: "Configuration Vacances"
+        icon: mdi:calendar-clock
+        entities:
+          - entity: number.diematic_vacation_days_set
+            name: "Durée (jours)"
+          - entity: sensor.diematic_vacation_days
+            name: "Jours Configurés"
+        
       # ==================== ☀️ CHAUFFAGE SOLAIRE ====================
       
       - type: custom:mushroom-title-card
