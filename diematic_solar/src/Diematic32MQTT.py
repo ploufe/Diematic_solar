@@ -118,7 +118,9 @@ def diematicPublish(self):
 	buffer.send();
 
 def haSendDiscoveryMessages(client, userdata, message):
-	if (message.payload.decode()=='online'):
+	# Support both MQTT message callback and direct calls
+	is_online = message is None or (message.payload.decode()=='online');
+	if is_online:
 		logger.info('Sending HA discovery messages');
 		
 		#boiler
@@ -189,6 +191,8 @@ def on_connect(client, userdata, flags, reason_code, properties=None):
 	client.subscribe(mqttTopicPrefix+'/date/set',2);
 	if hassioDiscoveryEnable:
 		client.subscribe(hassioDiscoveryPrefix+'/status',2);
+		# Send discovery messages immediately on connect
+		haSendDiscoveryMessages(client, userdata, None);
 	#clear buffer and inform client that status is still Offline
 	buffer.clear();
 	buffer.update('status','Offline');
