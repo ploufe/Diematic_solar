@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Boiler body -->
+  <rect x="20" y="40" width="88" height="60" rx="6" ry="6" fill="#2c3e50" stroke="#34495e" stroke-width="2"/>
+  
+  <!-- Left solar panel -->
+  <g transform="translate(25, 15)">
+    <rect x="0" y="0" width="30" height="30" rx="2" ry="2" fill="none" stroke="#f39c12" stroke-width="2"/>
+    <line x1="10" y1="0" x2="10" y2="30" stroke="#f39c12" stroke-width="1"/>
+    <line x1="20" y1="0" x2="20" y2="30" stroke="#f39c12" stroke-width="1"/>
+    <line x1="0" y1="10" x2="30" y2="10" stroke="#f39c12" stroke-width="1"/>
+    <line x1="0" y1="20" x2="30" y2="20" stroke="#f39c12" stroke-width="1"/>
+    <!-- Sun rays -->
+    <circle cx="15" cy="15" r="12" fill="#f39c12" opacity="0.2"/>
+  </g>
+  
+  <!-- Right solar panel -->
+  <g transform="translate(73, 15)">
+    <rect x="0" y="0" width="30" height="30" rx="2" ry="2" fill="none" stroke="#f39c12" stroke-width="2"/>
+    <line x1="10" y1="0" x2="10" y2="30" stroke="#f39c12" stroke-width="1"/>
+    <line x1="20" y1="0" x2="20" y2="30" stroke="#f39c12" stroke-width="1"/>
+    <line x1="0" y1="10" x2="30" y2="10" stroke="#f39c12" stroke-width="1"/>
+    <line x1="0" y1="20" x2="30" y2="20" stroke="#f39c12" stroke-width="1"/>
+    <!-- Sun rays -->
+    <circle cx="15" cy="15" r="12" fill="#f39c12" opacity="0.2"/>
+  </g>
+  
+  <!-- Boiler connections -->
+  <circle cx="35" cy="45" r="4" fill="#95a5a6" stroke="#7f8c8d" stroke-width="1"/>
+  <circle cx="93" cy="45" r="4" fill="#95a5a6" stroke="#7f8c8d" stroke-width="1"/>
+  
+  <!-- Water temperature gauge -->
+  <circle cx="64" cy="60" r="12" fill="#ecf0f1" stroke="#34495e" stroke-width="2"/>
+  <line x1="64" y1="52" x2="64" y2="48" stroke="#e74c3c" stroke-width="2" stroke-linecap="round"/>
+  <text x="64" y="67" font-size="8" font-weight="bold" text-anchor="middle" fill="#2c3e50">°C</text>
+  
+  <!-- Boiler flame indicator -->
+  <g transform="translate(55, 85)">
+    <path d="M 5 8 Q 2 5 2 2 Q 2 0 5 0 Q 8 0 8 2 Q 8 5 5 8" fill="#e74c3c" opacity="0.7"/>
+  </g>
+  
+  <!-- Pump indicator -->
+  <g transform="translate(68, 85)">
+    <circle cx="2" cy="2" r="2" fill="#3498db"/>
+    <circle cx="6" cy="2" r="2" fill="#3498db"/>
+    <line x1="2" y1="4" x2="6" y2="8" stroke="#3498db" stroke-width="1"/>
+  </g>
+  
+  <!-- Bottom pipes -->
+  <rect x="30" y="102" width="8" height="12" rx="2" ry="2" fill="#95a5a6"/>
+  <rect x="90" y="102" width="8" height="12" rx="2" ry="2" fill="#95a5a6"/>
+  
+  <!-- Label -->
+  <text x="64" y="122" font-size="10" font-weight="bold" text-anchor="middle" fill="#2c3e50">DIEMATIC SOLAR</text>
+</svg>

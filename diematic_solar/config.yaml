@@ -3,6 +3,8 @@ version: "1.1.0"
 slug: "diematic_solar"
 description: "Publie les données d'une chaudière Diematic sur MQTT et Home Assistant"
 url: "https://github.com/ploufe/Diematic_solar"
+icon: mdi:solar-power-variant
+logo: icon.svg
 arch:
   - armhf
   - armv7
