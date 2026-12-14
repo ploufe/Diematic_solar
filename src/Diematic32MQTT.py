@@ -158,7 +158,6 @@ def haSendDiscoveryMessages(client, userdata, message):
 		hassio.addSensor('solar_power',"Puissance Instantanée",'power','solar/power',None,"kW");
 		
 		#vacation mode (Mode Vacances)
-		hassio.addSensor('vacation_days',"Mode Vacances (jours)",None,'vacation/days',None,"jours");
 		hassio.addNumber('vacation_days_set',"Nombre de jours vacances",'vacation/days','vacation/days/set',0,99,1,"jours");
 		hassio.addSwitch('vacation_mode',"Activation Mode Vacances",'vacation/active','vacation/active/set','OFF','ON');
 		
