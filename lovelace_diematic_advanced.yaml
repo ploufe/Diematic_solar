@@ -1,0 +1,274 @@
+views:
+  - type: masonry
+    title: Diematic Solar
+    cards:
+      # ==================== 🔥 CHAUDIÈRE - GÉNÉRAL ====================
+      
+      - type: custom:mushroom-title-card
+        title: "🔥 Chaudière - État Général"
+        subtitle: "Dernière mise à jour: {{ now().strftime('%H:%M:%S') }}"
+
+      - type: entities
+        title: "État & Infos"
+        icon: mdi:fire-circle
+        state_color: false
+        entities:
+          - entity: sensor.heater_datetime
+            name: "Horloge"
+          - entity: switch.heater_datetime_set
+            name: "Synchro"
+          - entity: sensor.type
+            name: "Type"
+          - entity: sensor.alarm
+            name: "État"
+          - entity: sensor.alarm_id
+            name: "N° Erreur"
+
+      # ==================== 🌡️ TEMPÉRATURES ====================
+      
+      - type: custom:mushroom-title-card
+        title: "🌡️ Températures"
+        subtitle: "Suivi en temps réel"
+
+      - type: custom:apexcharts-card
+        header:
+          title: "Courbes Températures"
+        series:
+          - entity: sensor.boiler_temp
+            name: "Chaudière"
+            color: "#FF6B35"
+          - entity: sensor.return_temp
+            name: "Retour"
+            color: "#004E89"
+          - entity: sensor.ext_temp
+            name: "Extérieure"
+            color: "#1ABC9C"
+        span:
+          start: 1h
+        yaxis:
+          - id: 0
+            min: 0
+            max: 30
+            title:
+              text: "Température (°C)"
+
+      - type: entities
+        title: "Températures - Détail"
+        entities:
+          - type: custom:mini-graph-card
+            entity: sensor.boiler_temp
+            name: "Chaudière"
+            height: 40
+            line_width: 2
+            hours_to_show: 24
+          - type: custom:mini-graph-card
+            entity: sensor.return_temp
+            name: "Retour"
+            height: 40
+            line_width: 2
+            hours_to_show: 24
+          - type: custom:mini-graph-card
+            entity: sensor.ext_temp
+            name: "Extérieure"
+            height: 40
+            line_width: 2
+            hours_to_show: 24
+          - type: custom:mini-graph-card
+            entity: sensor.target_temp
+            name: "Cible"
+            height: 40
+            line_width: 2
+            hours_to_show: 24
+
+      # ==================== 💧 PRESSION D'EAU ====================
+      
+      - type: custom:mushroom-title-card
+        title: "💧 Pression d'eau"
+        subtitle: "Idéale: 1.3 - 1.6 bar"
+
+      - type: custom:gauge-card
+        entity: sensor.water_pressure
+        name: "Pression"
+        min: 0
+        max: 2.5
+        unit: "bar"
+        severity:
+          green: 1.3
+          yellow: 1.0
+          red: 0
+
+      - type: custom:bar-card
+        entity_row: false
+        columns: 1
+        entities:
+          - entity: sensor.water_pressure
+            name: "Pression d'eau"
+            icon: mdi:gauge
+            unit_of_measurement: "bar"
+        severity:
+          - color: "green"
+            value: 1.3
+          - color: "orange"
+            value: 1.0
+          - color: "red"
+            value: 0
+
+      # ==================== 🔥 BRÛLEUR ====================
+      
+      - type: custom:mushroom-title-card
+        title: "🔥 Brûleur"
+        subtitle: "Contrôle et diagnostic"
+
+      - type: entities
+        title: "Contrôle"
+        entities:
+          - entity: binary_sensor.burner_status
+            name: "État"
+          - entity: sensor.power
+            name: "Puissance"
+          - entity: sensor.pump_power
+            name: "Pompe"
+
+      - type: custom:apexcharts-card
+        header:
+          title: "Puissance Brûleur (24h)"
+        series:
+          - entity: sensor.power
+            name: "Puissance"
+            color: "#FF6B35"
+            type: area
+        span:
+          start: 24h
+        yaxis:
+          - id: 0
+            min: 0
+            max: 100
+            title:
+              text: "%"
+
+      - type: entities
+        title: "Diagnostic"
+        entities:
+          - type: custom:mini-graph-card
+            entity: sensor.smoke_temp
+            name: "Fumées"
+            height: 40
+            line_width: 2
+            hours_to_show: 24
+          - entity: sensor.ionization_current
+            name: "Ionisation"
+          - entity: sensor.fan_speed
+            name: "Ventilateur"
+          - entity: sensor.fct_brul
+            name: "Heures"
+
+      # ==================== 💧 EAU CHAUDE SANITAIRE ====================
+      
+      - type: custom:mushroom-title-card
+        title: "💧 Eau Chaude Sanitaire"
+
+      - type: custom:apexcharts-card
+        header:
+          title: "Température ECS"
+        series:
+          - entity: sensor.hot_water_temp
+            name: "ECS"
+            color: "#FF6B35"
+        span:
+          start: 24h
+        yaxis:
+          - id: 0
+            min: 0
+            max: 60
+            title:
+              text: "Température (°C)"
+
+      - type: entities
+        title: "Paramètres ECS"
+        entities:
+          - entity: binary_sensor.hot_water_pump
+            name: "Pompe"
+          - entity: sensor.hot_water_temp
+            name: "Température"
+          - entity: select.hot_water_mode
+            name: "Mode"
+          - entity: number.hot_water_temp_day
+            name: "Cible Jour"
+          - entity: number.hot_water_temp_night
+            name: "Cible Nuit"
+
+      # ==================== ☀️ CHAUFFAGE SOLAIRE ====================
+      
+      - type: custom:mushroom-title-card
+        title: "☀️ Chauffage Solaire"
+
+      - type: custom:apexcharts-card
+        header:
+          title: "Production Solaire (24h)"
+        series:
+          - entity: sensor.solar_temp
+            name: "Capteurs"
+            color: "#FDB813"
+          - entity: sensor.solar_boiler_temp
+            name: "Ballon"
+            color: "#1ABC9C"
+        span:
+          start: 24h
+        yaxis:
+          - id: 0
+            min: 0
+            max: 60
+            title:
+              text: "Température (°C)"
+
+      - type: entities
+        title: "Données Solaires"
+        entities:
+          - entity: sensor.solar_temp
+            name: "Capteurs"
+          - entity: sensor.solar_boiler_temp
+            name: "Ballon"
+          - entity: sensor.solar_power
+            name: "Puissance"
+
+      # ==================== 🏠 ZONES DE CHAUFFAGE ====================
+      
+      - type: custom:mushroom-title-card
+        title: "🏠 Zones de Chauffage"
+
+      - type: custom:apexcharts-card
+        header:
+          title: "Températures Zones (24h)"
+        series:
+          - entity: sensor.zone_a_temp
+            name: "Zone A"
+            color: "#004E89"
+        span:
+          start: 24h
+        yaxis:
+          - id: 0
+            min: 10
+            max: 25
+            title:
+              text: "Température (°C)"
+
+      - type: entities
+        title: "Zone A - Chauffage"
+        entities:
+          - entity: sensor.zone_a_temp
+            name: "Température"
+          - entity: select.zone_a_mode
+            name: "Mode"
+          - entity: binary_sensor.zone_a_pump
+            name: "Pompe"
+          - entity: number.zone_a_temp_day
+            name: "Jour"
+          - entity: number.zone_a_temp_night
+            name: "Nuit"
+          - entity: number.zone_a_temp_antiice
+            name: "Antigel"
+
+      - type: custom:mushroom-cover-card
+        entity: sensor.zone_a_temp
+        layout: vertical
+        name: "Zone B - Non configurée"
