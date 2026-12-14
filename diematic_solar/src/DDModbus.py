@@ -4,6 +4,7 @@ import threading
 import logging
 import socket
 import traceback
+import time
 
 def calc_crc(data):
     crc = 0xFFFF
@@ -33,6 +34,11 @@ class RegisterSet:
 class slaveRequest:
 	FRAME_MIN_LENGTH=0x08;
 	FRAME_MAX_LENGTH=0x102;
+	# Rate limiting for CRC errors
+	_crc_error_lock = threading.Lock()
+	_crc_error_count = 0
+	_crc_error_last_log_time = 0
+	_crc_error_log_interval = 30  # Log aggregated errors every 30 seconds
 	
 	def __init__(self,data):
 		#logger
@@ -58,7 +64,14 @@ class slaveRequest:
 			#check CRC
 			crc=calc_crc(data[0:6]);
 			if (crc!=0x100*data[7]+data[6]):
-				self.logger.warning('READ_ANALOG_HOLDING_REGISTERS frame CRC error ');
+				# Rate limit CRC error logging
+				with slaveRequest._crc_error_lock:
+					slaveRequest._crc_error_count += 1
+					current_time = time.time()
+					if current_time - slaveRequest._crc_error_last_log_time >= slaveRequest._crc_error_log_interval:
+						self.logger.warning(f'CRC errors: {slaveRequest._crc_error_count} in last {slaveRequest._crc_error_log_interval}s (READ_ANALOG_HOLDING_REGISTERS)');
+						slaveRequest._crc_error_count = 0
+						slaveRequest._crc_error_last_log_time = current_time
 				return;
 			
 			#save request informations
@@ -91,7 +104,14 @@ class slaveRequest:
 			#check CRC
 			crc=calc_crc(data[0:frameLength-2]);
 			if (crc!=0x100*data[frameLength-1]+data[frameLength-2]):
-				self.logger.warning('WRITE_MULTIPLE_REGISTERS frame CRC error '+hex(crc));
+				# Rate limit CRC error logging
+				with slaveRequest._crc_error_lock:
+					slaveRequest._crc_error_count += 1
+					current_time = time.time()
+					if current_time - slaveRequest._crc_error_last_log_time >= slaveRequest._crc_error_log_interval:
+						self.logger.warning(f'CRC errors: {slaveRequest._crc_error_count} in last {slaveRequest._crc_error_log_interval}s (WRITE_MULTIPLE_REGISTERS)');
+						slaveRequest._crc_error_count = 0
+						slaveRequest._crc_error_last_log_time = current_time
 				return;
 				
 			#save request informations
