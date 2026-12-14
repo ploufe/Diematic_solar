@@ -120,8 +120,8 @@ def haSendDiscoveryMessages(client, userdata, message):
 		#boiler
 		hassio.addSensor('heater_datetime',"Horloge Chaudière",None,'date',"{{ as_timestamp(value) |timestamp_custom ('%d/%m/%Y %H:%M') }}",None);
 		hassio.addSwitch('heater_datetime_set',"Synchro Horloge",'unknown','date/set','--','Now');
-		hassio.addSensor('type',"Type Régulateur",None,'type',None,None);
-		hassio.addSensor('ctrl',"Firmware",None,'ctrl',None,None);
+		hassio.addSensor('type',"Type Régulateur",None,'type','{{ value }}',None);
+		hassio.addSensor('ctrl',"Firmware",None,'ctrl','{{ value }}',None);
 		hassio.addSensor('ext_temp',"Température Extérieure",'temperature','ext/temp',None,"°C");
 		hassio.addSensor('boiler_temp',"Température Chaudière",'temperature','temp',None,"°C");	
 		hassio.addSensor('target_temp',"Température Cible",'temperature','targetTemp',None,"°C");
