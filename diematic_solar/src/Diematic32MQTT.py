@@ -272,15 +272,15 @@ def dateSet(client, userdata, message):
 def paramSet(client, userdata, message):
 	try:
 		logger.debug('MQTT msg received :'+message.topic+' '+str(message.payload));
-		if (message.topic[-8:]=='Temp/set'):
+		if message.topic.endswith('Temp/set'):
 			tempSet(client, userdata, message);
-		elif (message.topic[-8:]=='mode/set'):
+		elif message.topic.endswith('mode/set'):
 			modeSet(client, userdata, message);
-		elif (message.topic[-8:]=='date/set'):
+		elif message.topic.endswith('date/set'):
 			dateSet(client, userdata, message);
-		elif (message.topic[-14:]=='days/set'):
+		elif message.topic.endswith('days/set'):
 			vacationDaysSet(client, userdata, message);
-		elif (message.topic[-11:]=='active/set'):
+		elif message.topic.endswith('active/set'):
 			vacationModeSet(client, userdata, message);
 	except BaseException as exc:	
 		logger.exception(exc);
