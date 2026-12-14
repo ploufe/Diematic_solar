@@ -1,0 +1,71 @@
+# 🏖️ TEMPLATE ENTITIES FOR VACATION MODE
+# Add this to your Home Assistant configuration.yaml:
+#
+# template: !include template_vacation.yaml
+
+- trigger:
+    platform: state
+    entity_id:
+      - switch.diematic_vacation_mode
+      - number.diematic_vacation_days_set
+  sensors:
+    # Date de retour de vacances
+    vacation_return_date:
+      unique_id: vacation_return_date
+      name: "Date de Retour Vacances"
+      icon: mdi:calendar-check
+      unit_of_measurement: ""
+      state: >
+        {% if is_state('switch.diematic_vacation_mode', 'on') %}
+          {% set days = states('number.diematic_vacation_days_set') | int(0) %}
+          {% if days > 0 %}
+            {{ (now() + timedelta(days=days)).strftime('%d/%m/%Y') }}
+          {% else %}
+            Demain (0 jours)
+          {% endif %}
+        {% else %}
+          Non configuré
+        {% endif %}
+      attributes:
+        days_remaining: >
+          {% if is_state('switch.diematic_vacation_mode', 'on') %}
+            {{ states('number.diematic_vacation_days_set') | int(0) }}
+          {% else %}
+            0
+          {% endif %}
+        return_datetime: >
+          {% if is_state('switch.diematic_vacation_mode', 'on') %}
+            {% set days = states('number.diematic_vacation_days_set') | int(0) %}
+            {{ (now() + timedelta(days=days)).isoformat() }}
+          {% else %}
+            N/A
+          {% endif %}
+        vacation_active: "{{ is_state('switch.diematic_vacation_mode', 'on') }}"
+
+    # État lisible du mode vacances
+    vacation_status:
+      unique_id: vacation_status
+      name: "État Mode Vacances"
+      icon: mdi:beach
+      state: >
+        {% if is_state('switch.diematic_vacation_mode', 'on') %}
+          {% set days = states('number.diematic_vacation_days_set') | int(0) %}
+          Actif - Retour le {{ (now() + timedelta(days=days)).strftime('%d/%m') }}
+        {% else %}
+          Inactif
+        {% endif %}
+
+    # Compteur en temps réel (en heures)
+    vacation_countdown_hours:
+      unique_id: vacation_countdown_hours
+      name: "Heures Restantes"
+      icon: mdi:clock-outline
+      unit_of_measurement: "h"
+      state: >
+        {% if is_state('switch.diematic_vacation_mode', 'on') %}
+          {% set days = states('number.diematic_vacation_days_set') | int(0) %}
+          {% set hours = days * 24 %}
+          {{ hours }}
+        {% else %}
+          0
+        {% endif %}

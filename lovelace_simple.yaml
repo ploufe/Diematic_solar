@@ -53,6 +53,12 @@ views:
             name: "Durée (jours)"
           - entity: sensor.diematic_vacation_days
             name: "Jours Configurés"
+          - entity: sensor.vacation_status
+            name: "Statut"
+          - entity: sensor.vacation_return_date
+            name: "📅 Date Retour"
+          - entity: sensor.vacation_countdown_hours
+            name: "⏱️ Heures Restantes"
 
       # ==================== 🌡️ CAPTEURS ====================
 

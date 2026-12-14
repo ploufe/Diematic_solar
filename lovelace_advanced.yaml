@@ -211,13 +211,17 @@ views:
         layout: vertical
         
       - type: entities
-        title: "Configuration Vacances"
+        title: "Configuration & Suivi Vacances"
         icon: mdi:calendar-clock
         entities:
           - entity: number.diematic_vacation_days_set
             name: "Durée (jours)"
-          - entity: sensor.diematic_vacation_days
-            name: "Jours Configurés"
+          - entity: sensor.vacation_status
+            name: "Statut Vacances"
+          - entity: sensor.vacation_return_date
+            name: "📅 Date de Retour"
+          - entity: sensor.vacation_countdown_hours
+            name: "⏱️ Heures Restantes"
         
       # ==================== ☀️ CHAUFFAGE SOLAIRE ====================
       
