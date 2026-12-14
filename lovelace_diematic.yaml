@@ -1,0 +1,137 @@
+type: custom:vertical-layout
+layout:
+  margin: 10px
+  max_cols: 3
+
+cards:
+  # ==================== 🔥 CHAUDIÈRE ====================
+  
+  - type: entities
+    title: "🔥 Chaudière - Général"
+    icon: mdi:fire-circle
+    state_color: false
+    entities:
+      - entity: sensor.heater_datetime
+        name: "Horloge"
+      - entity: switch.heater_datetime_set
+        name: "Synchro Horloge"
+      - entity: sensor.type
+        name: "Type Régulateur"
+      - entity: sensor.alarm
+        name: "État"
+      - entity: sensor.alarm_id
+        name: "N° Erreur"
+
+  - type: entities
+    title: "🌡️ Chaudière - Températures"
+    icon: mdi:thermometer-lines
+    state_color: false
+    entities:
+      - entity: sensor.boiler_temp
+        name: "Température Chaudière"
+      - entity: sensor.target_temp
+        name: "Température Cible"
+      - entity: sensor.return_temp
+        name: "Température Retour"
+      - entity: sensor.ext_temp
+        name: "Température Extérieure"
+      - entity: sensor.water_pressure
+        name: "Pression d'eau"
+
+  - type: entities
+    title: "🔥 Brûleur - Contrôle"
+    icon: mdi:flame
+    state_color: false
+    entities:
+      - entity: binary_sensor.burner_status
+        name: "État Brûleur"
+      - entity: sensor.power
+        name: "Puissance"
+      - entity: sensor.pump_power
+        name: "Puissance Pompe"
+
+  # ==================== 🔧 DIAGNOSTIC ====================
+
+  - type: entities
+    title: "🔧 Brûleur - Diagnostic"
+    icon: mdi:chart-line
+    state_color: false
+    entities:
+      - entity: sensor.smoke_temp
+        name: "Température Fumées"
+      - entity: sensor.ionization_current
+        name: "Courant Ionisation"
+      - entity: sensor.fan_speed
+        name: "Vitesse Ventilateur"
+      - entity: sensor.fct_brul
+        name: "Heures de Fonctionnement"
+
+  # ==================== 💧 ECS ====================
+
+  - type: entities
+    title: "💧 Eau Chaude Sanitaire"
+    icon: mdi:water-heater
+    state_color: false
+    entities:
+      - entity: binary_sensor.hot_water_pump
+        name: "Pompe ECS"
+      - entity: sensor.hot_water_temp
+        name: "Température ECS"
+      - entity: select.hot_water_mode
+        name: "Mode"
+      - entity: number.hot_water_temp_day
+        name: "Cible Jour"
+      - entity: number.hot_water_temp_night
+        name: "Cible Nuit"
+
+  # ==================== ☀️ SOLAIRE ====================
+
+  - type: entities
+    title: "☀️ Chauffage Solaire"
+    icon: mdi:solar-panel
+    state_color: false
+    entities:
+      - entity: sensor.solar_temp
+        name: "Capteurs"
+      - entity: sensor.solar_boiler_temp
+        name: "Ballon Solaire"
+      - entity: sensor.solar_power
+        name: "Puissance"
+
+  # ==================== 🏠 ZONES ====================
+
+  - type: entities
+    title: "🏠 Zone A - Chauffage"
+    icon: mdi:home-thermometer
+    state_color: false
+    entities:
+      - entity: sensor.zone_A_temp
+        name: "Température"
+      - entity: select.zone_A_mode
+        name: "Mode"
+      - entity: binary_sensor.zone_A_pump
+        name: "Pompe"
+      - entity: number.zone_A_temp_day
+        name: "Cible Jour"
+      - entity: number.zone_A_temp_night
+        name: "Cible Nuit"
+      - entity: number.zone_A_temp_antiice
+        name: "Cible Antigel"
+
+  - type: entities
+    title: "🏠 Zone B - Chauffage"
+    icon: mdi:home-thermometer
+    state_color: false
+    entities:
+      - entity: sensor.zone_B_temp
+        name: "Température"
+      - entity: select.zone_B_mode
+        name: "Mode"
+      - entity: binary_sensor.zone_B_pump
+        name: "Pompe"
+      - entity: number.zone_B_temp_day
+        name: "Cible Jour"
+      - entity: number.zone_B_temp_night
+        name: "Cible Nuit"
+      - entity: number.zone_B_temp_antiice
+        name: "Cible Antigel"
