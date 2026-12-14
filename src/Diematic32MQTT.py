@@ -5,6 +5,7 @@ import sys,signal,threading
 import configparser
 import logging, logging.config
 import DDModbus,Diematic3Panel,Diematic4Panel,DiematicDeltaPanel,Hassio
+from Diematic import BOILER_TYPES, ERROR_CODES
 import paho.mqtt.client as mqtt
 import json
 import time,datetime
@@ -62,8 +63,8 @@ def diematicPublish(self):
 	buffer.update('status',ONLINE if self.availability else OFFLINE);
 	buffer.update('date',self.datetime.isoformat() if self.datetime is not None else '');
 	buffer.update('lastTimeSync',self.lastTimeSync.isoformat() if self.lastTimeSync is not None else '');
-	buffer.update('type',intValue(self.type));
-	buffer.update('ctrl',intValue(self.release));
+	buffer.update('type',BOILER_TYPES.get(self.type, f"Inconnu ({self.type})") if self.type is not None else '');
+	buffer.update('ctrl',f"Firmware {self.release}" if self.release is not None else '');
 	buffer.update('ext/temp',floatValue(self.extTemp));
 	buffer.update('temp',floatValue(self.temp));
 	buffer.update('targetTemp',floatValue(self.targetTemp));
@@ -94,14 +95,6 @@ def diematicPublish(self):
 	buffer.update('zoneA/nightTemp',floatValue(self.zoneANightTargetTemp));
 	buffer.update('zoneA/antiiceTemp',floatValue(self.zoneAAntiiceTargetTemp));
 
-	#area B
-	buffer.update('zoneB/temp',floatValue(self.zoneBTemp));
-	buffer.update('zoneB/mode',self.zoneBMode if self.zoneBMode is not None else '');
-	buffer.update('zoneB/pump',intValue(self.zoneBPump));
-	buffer.update('zoneB/dayTemp',floatValue(self.zoneBDayTargetTemp));
-	buffer.update('zoneB/nightTemp',floatValue(self.zoneBNightTargetTemp));
-	buffer.update('zoneB/antiiceTemp',floatValue(self.zoneBAntiiceTargetTemp));
-
 	#area C
 	buffer.update('zoneC/temp',floatValue(self.zoneCTemp));
 	buffer.update('zoneC/mode',self.zoneCMode if self.zoneCMode is not None else '');
@@ -127,8 +120,8 @@ def haSendDiscoveryMessages(client, userdata, message):
 		#boiler
 		hassio.addSensor('heater_datetime',"Horloge Chaudière",None,'date',"{{ as_timestamp(value) |timestamp_custom ('%d/%m/%Y %H:%M') }}",None);
 		hassio.addSwitch('heater_datetime_set',"Synchro Horloge",'unknown','date/set','--','Now');
-		hassio.addSensor('type',"Type",None,'type',None,None);
-		hassio.addSensor('ctrl',"Controleur",None,'ctrl',None,None);
+		hassio.addSensor('type',"Type Régulateur",None,'type',None,None);
+		hassio.addSensor('ctrl',"Firmware",None,'ctrl',None,None);
 		hassio.addSensor('ext_temp',"Température Extérieure",'temperature','ext/temp',None,"°C");
 		hassio.addSensor('boiler_temp',"Température Chaudière",'temperature','temp',None,"°C");	
 		hassio.addSensor('target_temp',"Température Cible",'temperature','targetTemp',None,"°C");
@@ -166,15 +159,6 @@ def haSendDiscoveryMessages(client, userdata, message):
 		hassio.addNumber('zone_A_temp_day',"Température Jour Zone A",'zoneA/dayTemp','zoneA/dayTemp/set',5,30,0.5,"°C");
 		hassio.addNumber('zone_A_temp_night',"Température Nuit Zone A",'zoneA/nightTemp','zoneA/nightTemp/set',5,30,0.5,"°C");
 		hassio.addNumber('zone_A_temp_antiice',"Température Antigel Zone A",'zoneA/antiiceTemp','zoneA/antiiceTemp/set',5,20,0.5,"°C");
-		
-		#area B
-		hassio.addSensor('zone_B_temp',"Température Zone B",'temperature','zoneB/temp',None,"°C");
-		hassio.addSelect('zone_B_mode',"Mode Zone B",'zoneB/mode','zoneB/mode/set',['AUTO','TEMP JOUR','PERM JOUR','TEMP NUIT','PERM NUIT','ANTIGEL']);
-		hassio.addSensor('zone_B_mode',"Mode Zone B",None,'zoneB/mode',None,None);
-		hassio.addBinarySensor('zone_B_pump',"Pompe Zone B",None,'zoneB/pump',"1","0");
-		hassio.addNumber('zone_B_temp_day',"Température Jour Zone B",'zoneB/dayTemp','zoneB/dayTemp/set',5,30,0.5,"°C");
-		hassio.addNumber('zone_B_temp_night',"Température Nuit Zone B",'zoneB/nightTemp','zoneB/nightTemp/set',5,30,0.5,"°C");
-		hassio.addNumber('zone_B_temp_antiice',"Température Antigel Zone B",'zoneB/antiiceTemp','zoneB/antiiceTemp/set',5,20,0.5,"°C");
 
 		#area C
 		hassio.addSensor('zone_C_temp',"Température Zone C",'temperature','zoneC/temp',None,"°C");

@@ -68,7 +68,27 @@ class DDREGISTER(IntEnum):
 	SOLAR_TEMP=467;
 	SOLAR_BOILER_TEMP=468;
 	INSTANT_POWER=471
-	
+
+# Boiler type mappings
+BOILER_TYPES = {
+	24: "Diematic3",
+	26: "Diematic4",
+	32: "DiematicDelta"
+}
+
+# Error/Alarm code mappings
+ERROR_CODES = {
+	0: "OK",
+	10: "Défaut Sonde Retour",
+	21: "Pression d'eau basse",
+	26: "Défaut Allumage",
+	27: "Flamme Parasite",
+	28: "STB Chaudière",
+	30: "Rearm. Coffret",
+	31: "Défaut Sonde Fumée",
+	0xFFFF: "Indisponible"
+}
+
 #This class allow to read/write parameters to Diematic regulator with the helo of a RS485/TCPIP converter
 #refresh of attributes From regulator is done roughly every minute
 #update request to the regulator are done within 10 s and trigger a whole read refresh
@@ -465,22 +485,10 @@ class Diematic:
 		self.alarm['id']=self.registers[DDREGISTER.ALARME];
 		if (self.alarm['id']==0):
 			self.alarm['txt']='OK';
-		elif (self.alarm['id']==10):
-			self.alarm['txt']='Défaut Sonde Retour';
-		elif (self.alarm['id']==21):
-			self.alarm['txt']='Pression d\'eau basse';
-		elif (self.alarm['id']==26):
-			self.alarm['txt']='Défaut Allumage';
-		elif (self.alarm['id']==27):
-			self.alarm['txt']='Flamme Parasite';
-		elif (self.alarm['id']==28):
-			self.alarm['txt']='STB Chaudière';
-		elif (self.alarm['id']==30):
-			self.alarm['txt']='Rearm. Coffret';	
-		elif (self.alarm['id']==31):
-			self.alarm['txt']='Défaut Sonde Fumée';
+		elif (self.alarm['id']==0xFFFF):
+			self.alarm['txt']='Indisponible';
 		else:
-			self.alarm['txt']='Défaut inconnu';
+			self.alarm['txt']=ERROR_CODES.get(self.alarm['id'], 'Défaut inconnu');
 		
 		#hotwater
 		self.hotWaterPump=(self.registers[DDREGISTER.BASE_ECS] & 0x20) >>5;

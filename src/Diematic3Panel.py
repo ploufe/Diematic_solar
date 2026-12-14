@@ -60,8 +60,8 @@ class Diematic3Panel(Diematic):
 			self.registers.update(reg);
 		else:
 			return(False);
-		#update registers 448->470
-		reg=self.modBusInterface.masterReadAnalog(self.regulatorAddress,448,23);	
+		#update registers 448->471
+		reg=self.modBusInterface.masterReadAnalog(self.regulatorAddress,448,24);	
 		if (reg is not None):
 			self.registers.update(reg);
 		else:
