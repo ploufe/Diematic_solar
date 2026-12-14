@@ -289,8 +289,8 @@ def vacationDaysSet(client, userdata, message):
 	try:
 		days=int(message.payload.decode());
 		if 0 <= days <= 99:
-			diematic.registers[Diematic.DDREGISTER.NB_JOUR_ANTIGEL]=days;
-			diematic.writeRegister(Diematic.DDREGISTER.NB_JOUR_ANTIGEL, days);
+			panel.registers[Diematic.DDREGISTER.NB_JOUR_ANTIGEL]=days;
+			panel.writeRegister(Diematic.DDREGISTER.NB_JOUR_ANTIGEL, days);
 			logger.info(f'Vacation mode: Set {days} days');
 		else:
 			logger.warning(f'Invalid vacation days: {days} (must be 0-99)');
@@ -303,20 +303,20 @@ def vacationModeSet(client, userdata, message):
 		if payload=='ON':
 			# Activate vacation mode: set ANTIGEL for all zones
 			logger.info('Vacation mode: Activating...');
-			diematic.vacationMode=True;
+			panel.vacationMode=True;
 			# Apply ANTIGEL mode to all available zones
 			try:
-				diematic.zoneAMode='ANTIGEL';
+				panel.zoneAMode='ANTIGEL';
 				logger.info('Vacation mode: Zone A set to ANTIGEL');
 			except Exception as e:
 				logger.warning(f'Could not set Zone A to ANTIGEL: {e}');
 			try:
-				diematic.zoneBMode='ANTIGEL';
+				panel.zoneBMode='ANTIGEL';
 				logger.info('Vacation mode: Zone B set to ANTIGEL');
 			except Exception as e:
 				logger.warning(f'Could not set Zone B to ANTIGEL: {e}');
 			try:
-				diematic.zoneCMode='ANTIGEL';
+				panel.zoneCMode='ANTIGEL';
 				logger.info('Vacation mode: Zone C set to ANTIGEL');
 			except Exception as e:
 				logger.warning(f'Could not set Zone C to ANTIGEL: {e}');
@@ -324,7 +324,7 @@ def vacationModeSet(client, userdata, message):
 		elif payload=='OFF':
 			# Deactivate vacation mode
 			logger.info('Vacation mode: Deactivating...');
-			diematic.vacationMode=False;
+			panel.vacationMode=False;
 			logger.info('Vacation mode: Deactivated');
 	except BaseException as exc:	
 		logger.exception(exc);
