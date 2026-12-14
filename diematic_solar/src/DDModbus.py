@@ -6,6 +6,40 @@ import socket
 import traceback
 import time
 
+class RateLimitedLogger:
+	"""Wrapper for logger that rate limits repeated messages"""
+	def __init__(self, logger, interval=30):
+		self.logger = logger
+		self.interval = interval
+		self.error_counts = {}
+		self.last_reports = {}
+	
+	def warning_limited(self, msg_key, msg_text):
+		"""Log a warning, rate-limited by message key"""
+		now = time.time()
+		if msg_key not in self.error_counts:
+			self.error_counts[msg_key] = 0
+			self.last_reports[msg_key] = now
+		
+		self.error_counts[msg_key] += 1
+		
+		if now - self.last_reports[msg_key] >= self.interval:
+			report_msg = f"{msg_text} ({self.error_counts[msg_key]} errors in {self.interval}s)"
+			self.logger.warning(report_msg)
+			self.error_counts[msg_key] = 0
+			self.last_reports[msg_key] = now
+		else:
+			self.logger.debug(f"{msg_text} (rate limited)")
+	
+	def warning(self, msg):
+		self.logger.warning(msg)
+	
+	def debug(self, msg):
+		self.logger.debug(msg)
+	
+	def info(self, msg):
+		self.logger.info(msg)
+
 def calc_crc(data):
     crc = 0xFFFF
     for pos in data:
@@ -35,14 +69,14 @@ class slaveRequest:
 	FRAME_MIN_LENGTH=0x08;
 	FRAME_MAX_LENGTH=0x102;
 	# Rate limiting for CRC errors
-	_crc_error_lock = threading.Lock()
-	_crc_error_count = 0
-	_crc_error_last_log_time = 0
-	_crc_error_log_interval = 30  # Log aggregated errors every 30 seconds
+	_crc_error_key = 'crc_errors'
+	_logger_wrapper = None
 	
 	def __init__(self,data):
 		#logger
 		self.logger = logging.getLogger(__name__)
+		if slaveRequest._logger_wrapper is None:
+			slaveRequest._logger_wrapper = RateLimitedLogger(self.logger)
 		self.valid=False;
 		self.modbusAddress=0;
 		self.modbusFunctionCode=0;
@@ -64,14 +98,7 @@ class slaveRequest:
 			#check CRC
 			crc=calc_crc(data[0:6]);
 			if (crc!=0x100*data[7]+data[6]):
-				# Rate limit CRC error logging
-				with slaveRequest._crc_error_lock:
-					slaveRequest._crc_error_count += 1
-					current_time = time.time()
-					if current_time - slaveRequest._crc_error_last_log_time >= slaveRequest._crc_error_log_interval:
-						self.logger.warning(f'CRC errors: {slaveRequest._crc_error_count} in last {slaveRequest._crc_error_log_interval}s (READ_ANALOG_HOLDING_REGISTERS)');
-						slaveRequest._crc_error_count = 0
-						slaveRequest._crc_error_last_log_time = current_time
+				slaveRequest._logger_wrapper.warning_limited('READ_CRC', 'READ_ANALOG_HOLDING_REGISTERS frame CRC error');
 				return;
 			
 			#save request informations
@@ -104,14 +131,7 @@ class slaveRequest:
 			#check CRC
 			crc=calc_crc(data[0:frameLength-2]);
 			if (crc!=0x100*data[frameLength-1]+data[frameLength-2]):
-				# Rate limit CRC error logging
-				with slaveRequest._crc_error_lock:
-					slaveRequest._crc_error_count += 1
-					current_time = time.time()
-					if current_time - slaveRequest._crc_error_last_log_time >= slaveRequest._crc_error_log_interval:
-						self.logger.warning(f'CRC errors: {slaveRequest._crc_error_count} in last {slaveRequest._crc_error_log_interval}s (WRITE_MULTIPLE_REGISTERS)');
-						slaveRequest._crc_error_count = 0
-						slaveRequest._crc_error_last_log_time = current_time
+				slaveRequest._logger_wrapper.warning_limited('WRITE_CRC', f'WRITE_MULTIPLE_REGISTERS frame CRC error {hex(crc)}');
 				return;
 				
 			#save request informations
@@ -142,6 +162,7 @@ class DDModbus:
 	def __init__(self,ip,port):
 		#logger
 		self.logger = logging.getLogger(__name__)
+		self._logger_wrapper = RateLimitedLogger(self.logger)
 		
 		#socket definition and connection
 		self.ip=ip;
@@ -157,6 +178,7 @@ class DDModbus:
 				data=self.socket.recv(2048);
 				self.logger.debug('Cleaning of: '+str(len(data))+' bytes(s)');
 			except socket.error as exc:
+				run=False;
 				run=False;
 
 	def slaveRx(self,modbusSlaveAddress):
@@ -277,7 +299,7 @@ class DDModbus:
 			#check CRC
 			crc=calc_crc(answer[0:answerLength-2]);
 			if (crc!=0x100*answer[answerLength-1]+answer[answerLength-2]):
-				self.logger.warning('Answer CRC error ');
+				self._logger_wrapper.warning_limited('ANSWER_CRC', 'Answer CRC error');
 				return;
 			self.logger.debug('Answer valid ');
 			
@@ -334,7 +356,7 @@ class DDModbus:
 				self.logger.info('Ack OK');
 				return(True);
 			else:
-				self.logger.warning('Ack KO. Waited Ack was : '+waited_ack.hex()+' received: '+answer.hex());
+				self.logger.warning('Ack KO. Waited Ack was : '+waited_ack.hex());
 				return(False);
 			
 			

@@ -37,6 +37,13 @@ class DDREGISTER(IntEnum):
 	MODE_B=26;
 	TEMP_AMB_B=27;
 	TCALC_B=32;
+	CONS_JOUR_C=35;
+	CONS_NUIT_C=36;
+	CONS_ANTIGEL_C=37;
+	MODE_C=38;
+	TEMP_AMB_C=39;
+	TCALC_C=44;
+	TEMP_DEP_C=45;
 	CONS_ECS=59;
 	TEMP_ECS=62;
 	TEMP_CHAUD=75;
@@ -61,7 +68,27 @@ class DDREGISTER(IntEnum):
 	SOLAR_TEMP=467;
 	SOLAR_BOILER_TEMP=468;
 	INSTANT_POWER=471
-	
+
+# Boiler type mappings
+BOILER_TYPES = {
+	24: "Diematic3",
+	26: "Diematic4",
+	32: "DiematicDelta"
+}
+
+# Error/Alarm code mappings
+ERROR_CODES = {
+	0: "OK",
+	10: "Défaut Sonde Retour",
+	21: "Pression d'eau basse",
+	26: "Défaut Allumage",
+	27: "Flamme Parasite",
+	28: "STB Chaudière",
+	30: "Rearm. Coffret",
+	31: "Défaut Sonde Fumée",
+	0xFFFF: "Indisponible"
+}
+
 #This class allow to read/write parameters to Diematic regulator with the helo of a RS485/TCPIP converter
 #refresh of attributes From regulator is done roughly every minute
 #update request to the regulator are done within 10 s and trigger a whole read refresh
@@ -95,7 +122,8 @@ class Diematic:
 		#attribute allowing to force circuit to be enable
 		self.forceCircuitA=False;
 		self.forceCircuitB=False;
-		
+		self.forceCircuitC=False;
+
 		#overDriftCounter
 		#this variable to count successive excess of boiler clock
 		self.overDriftCounter=0;
@@ -106,6 +134,7 @@ class Diematic:
 		#queues for specific Mode register request
 		self.zoneAModeUpdateRequest=queue.Queue();
 		self.zoneBModeUpdateRequest=queue.Queue();
+		self.zoneCModeUpdateRequest=queue.Queue();
 		self.hotWaterModeUpdateRequest=queue.Queue();	
 		
 		#dictionnary used to save registers data read from the regulator
@@ -162,11 +191,23 @@ class Diematic:
 		self._zoneBDayTargetTemp=None;
 		self._zoneBNightTargetTemp=None;
 		self._zoneBAntiiceTargetTemp=None;
+		self.zoneCTemp=None;
+		self._zoneCMode=None;
+		self.zoneCPump=None;
+		self.zoneCTargetTemp=None;
+		self.zoneCDepartureTemp=None;
+		self._zoneCDayTargetTemp=None;
+		self._zoneCNightTargetTemp=None;
+		self._zoneCAntiiceTargetTemp=None;
 		self._nbImpuls=None;
 		self._fctBrul=None;
 		self.solarTemp=None;
 		self.solarBoilerTemp=None;
 		self.instantPower=None;
+		
+		# Vacation mode (Mode Vacances)
+		self.vacationDays=None;
+		self.vacationMode=False;
 		
 	def initRegulator(self):
 		#RS485 converter connexion init
@@ -256,7 +297,37 @@ class Diematic:
 	@zoneBDayTargetTemp.setter
 	def zoneBDayTargetTemp(self,x):
 			#register structure creation, only 0.5 multiple are usable, temp is in tenth of degree
-			reg=DDModbus.RegisterSet(DDREGISTER.CONS_JOUR_B.value,[min(max(round(2*x)*5,TEMP_MIN_INT*10),TEMP_MAX_INT*10)]);	
+			reg=DDModbus.RegisterSet(DDREGISTER.CONS_JOUR_B.value,[min(max(round(2*x)*5,TEMP_MIN_INT*10),TEMP_MAX_INT*10)]);
+			self.regUpdateRequest.put(reg);
+
+	@property
+	def zoneCAntiiceTargetTemp(self):
+			return self._zoneCAntiiceTargetTemp;
+
+	@zoneCAntiiceTargetTemp.setter
+	def zoneCAntiiceTargetTemp(self,x):
+			#register structure creation, only 0.5 multiple are usable, temp is in tenth of degree
+			reg=DDModbus.RegisterSet(DDREGISTER.CONS_ANTIGEL_C.value,[min(max(round(2*x)*5,TEMP_MIN_INT*10),TEMP_MAX_INT*10)]);
+			self.regUpdateRequest.put(reg);
+
+	@property
+	def zoneCNightTargetTemp(self):
+			return self._zoneCNightTargetTemp;
+
+	@zoneCNightTargetTemp.setter
+	def zoneCNightTargetTemp(self,x):
+			#register structure creation, only 0.5 multiple are usable, temp is in tenth of degree
+			reg=DDModbus.RegisterSet(DDREGISTER.CONS_NUIT_C.value,[min(max(round(2*x)*5,TEMP_MIN_INT*10),TEMP_MAX_INT*10)]);
+			self.regUpdateRequest.put(reg);
+
+	@property
+	def zoneCDayTargetTemp(self):
+			return self._zoneCDayTargetTemp;
+
+	@zoneCDayTargetTemp.setter
+	def zoneCDayTargetTemp(self,x):
+			#register structure creation, only 0.5 multiple are usable, temp is in tenth of degree
+			reg=DDModbus.RegisterSet(DDREGISTER.CONS_JOUR_C.value,[min(max(round(2*x)*5,TEMP_MIN_INT*10),TEMP_MAX_INT*10)]);
 			self.regUpdateRequest.put(reg);
 
 	@property
@@ -301,7 +372,29 @@ class Diematic:
 			self.zoneBModeUpdateRequest.put(2);
 		elif (x=='ANTIGEL'):
 			self.zoneBModeUpdateRequest.put(1);
-			
+
+	@property
+	def zoneCMode(self):
+			return self._zoneCMode;
+
+	@zoneCMode.setter
+	def zoneCMode(self,x):
+
+		#request mode C register change depending mode requested
+		self.logger.debug('zone C mode requested:'+str(x));
+		if (x=='AUTO'):
+			self.zoneCModeUpdateRequest.put(8);
+		elif (x=='TEMP JOUR'):
+			self.zoneCModeUpdateRequest.put(36);
+		elif (x=='TEMP NUIT'):
+			self.zoneCModeUpdateRequest.put(34);
+		elif (x=='PERM JOUR'):
+			self.zoneCModeUpdateRequest.put(4);
+		elif (x=='PERM NUIT'):
+			self.zoneCModeUpdateRequest.put(2);
+		elif (x=='ANTIGEL'):
+			self.zoneCModeUpdateRequest.put(1);
+
 	@property
 	def hotWaterMode(self):
 			return self._hotWaterMode;
@@ -386,8 +479,6 @@ class Diematic:
 		self.returnTemp=self.float10(self.registers[DDREGISTER.RETURN_TEMP]);
 		self.waterPressure=self.float10(self.registers[DDREGISTER.PRESSION_EAU]);
 		self.smokeTemp=self.float10(self.registers[DDREGISTER.SMOKE_TEMP]);
-		if self.smokeTemp is not None and self.smokeTemp < -50:
-			self.smokeTemp=None;
 		self.ionizationCurrent=self.float10(self.registers[DDREGISTER.IONIZATION_CURRENT]);
 		self.fanSpeed=self.registers[DDREGISTER.FAN_SPEED];
 		self.burnerStatus=(self.registers[DDREGISTER.BASE_ECS] & 0x08) >>3;
@@ -395,35 +486,16 @@ class Diematic:
 		if (self.ionizationCurrent is not None):
 			self.burnerPower=round((self.registers[DDREGISTER.FAN_SPEED] / FAN_SPEED_MAX)*100) if (self.ionizationCurrent>0) else 0;
 		self.alarm={'id':None,'txt':None}
-		alarm_id=self.registers[DDREGISTER.ALARME];
-		if (alarm_id==0xFFFF):
-			self.alarm['txt']='Indisponible';
-		elif (alarm_id==0):
+		self.alarm['id']=self.registers[DDREGISTER.ALARME];
+		if (self.alarm['id']==0):
 			self.alarm['txt']='OK';
-		elif (alarm_id==10):
-			self.alarm['id']=alarm_id;
-			self.alarm['txt']='Défaut Sonde Retour';
-		elif (alarm_id==21):
-			self.alarm['id']=alarm_id;
-			self.alarm['txt']='Pression d\'eau basse';
-		elif (alarm_id==26):
-			self.alarm['id']=alarm_id;
-			self.alarm['txt']='Défaut Allumage';
-		elif (alarm_id==27):
-			self.alarm['id']=alarm_id;
-			self.alarm['txt']='Flamme Parasite';
-		elif (alarm_id==28):
-			self.alarm['id']=alarm_id;
-			self.alarm['txt']='STB Chaudière';
-		elif (alarm_id==30):
-			self.alarm['id']=alarm_id;
-			self.alarm['txt']='Rearm. Coffret';	
-		elif (alarm_id==31):
-			self.alarm['id']=alarm_id;
-			self.alarm['txt']='Défaut Sonde Fumée';
+		elif (self.alarm['id']==0xFFFF):
+			self.alarm['txt']='Indisponible';
 		else:
-			self.alarm['id']=alarm_id;
-			self.alarm['txt']='Défaut inconnu';
+			self.alarm['txt']=ERROR_CODES.get(self.alarm['id'], 'Défaut inconnu');
+		
+		# Vacation mode (Mode Vacances)
+		self.vacationDays=self.registers[DDREGISTER.NB_JOUR_ANTIGEL] if self.registers[DDREGISTER.NB_JOUR_ANTIGEL] is not None else 0;
 		
 		#hotwater
 		self.hotWaterPump=(self.registers[DDREGISTER.BASE_ECS] & 0x20) >>5;
@@ -499,6 +571,39 @@ class Diematic:
 			self._zoneBNightTargetTemp=None;
 			self._zoneBAntiiceTargetTemp=None;
 
+		#Area C (Sofrel/De Dietrich register map: 35-45, pump C = bit 5 of OPTIONS B&C)
+		self.zoneCTemp=self.float10(self.registers[DDREGISTER.TEMP_AMB_C]);
+		if ( (self.zoneCTemp is not None) or self.forceCircuitC):
+			modeC=self.registers[DDREGISTER.MODE_C]& 0x2F;
+			if (modeC==8):
+				self._zoneCMode='AUTO';
+			elif (modeC==36):
+				self._zoneCMode='TEMP JOUR';
+			elif (modeC==34):
+				self._zoneCMode='TEMP NUIT';
+			elif (modeC==4):
+				self._zoneCMode='PERM JOUR';
+			elif (modeC==2):
+				self._zoneCMode='PERM NUIT';
+			elif (modeC==1):
+				self._zoneCMode='ANTIGEL';
+
+			self.zoneCPump=(self.registers[DDREGISTER.OPTIONS_B_C] & 0x20) >>5;
+			self.zoneCTargetTemp=self.float10(self.registers[DDREGISTER.TCALC_C]);
+			self.zoneCDepartureTemp=self.float10(self.registers[DDREGISTER.TEMP_DEP_C]);
+			self._zoneCDayTargetTemp=self.float10(self.registers[DDREGISTER.CONS_JOUR_C]);
+			self._zoneCNightTargetTemp=self.float10(self.registers[DDREGISTER.CONS_NUIT_C]);
+			self._zoneCAntiiceTargetTemp=self.float10(self.registers[DDREGISTER.CONS_ANTIGEL_C]);
+
+		else:
+			self._zoneCMode=None;
+			self.zoneCPump=None;
+			self.zoneCTargetTemp=None;
+			self.zoneCDepartureTemp=None;
+			self._zoneCDayTargetTemp=None;
+			self._zoneCNightTargetTemp=None;
+			self._zoneCAntiiceTargetTemp=None;
+
 		#for Diematic Delta regulator only
 		if type(self).__name__ == "DiematicDeltaPanel":
 			# nbImpuls coded in hex on 2 registers
@@ -506,12 +611,12 @@ class Diematic:
 			
 			# fctBrul coded in hex on 2 registers
 			self._fctBrul = self.hex2reg(DDREGISTER.FCT_BRUL_DIX, DDREGISTER.FCT_BRUL_UNIT);
-
-		# Solar registers are available on Diematic 3, Diematic 4 and Delta.
-		self.solarTemp=self.float10(self.registers.get(DDREGISTER.SOLAR_TEMP, 0xFFFF));
-		self.solarBoilerTemp=self.float10(self.registers.get(DDREGISTER.SOLAR_BOILER_TEMP, 0xFFFF));
-		self.instantPower=self.float10(self.registers.get(DDREGISTER.INSTANT_POWER, 0xFFFF));
-
+			
+			#Solar			
+			self.solarTemp=self.float10(self.registers.get(DDREGISTER.SOLAR_TEMP, 0xFFFF));
+			self.solarBoilerTemp=self.float10(self.registers.get(DDREGISTER.SOLAR_BOILER_TEMP, 0xFFFF));
+			self.instantPower=self.float10(self.registers.get(DDREGISTER.INSTANT_POWER, 0xFFFF));
+			
 		self.updateCallback();
 
 	

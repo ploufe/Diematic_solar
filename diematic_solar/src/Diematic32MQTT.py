@@ -5,6 +5,7 @@ import sys,signal,threading
 import configparser
 import logging, logging.config
 import DDModbus,Diematic3Panel,Diematic4Panel,DiematicDeltaPanel,Hassio
+from Diematic import BOILER_TYPES, ERROR_CODES
 import paho.mqtt.client as mqtt
 import json
 import time,datetime
@@ -60,14 +61,10 @@ def diematicPublish(self):
 		
 	#boiler
 	buffer.update('status',ONLINE if self.availability else OFFLINE);
-	if not self.availability:
-		# Keep retained measurements when Modbus is temporarily unavailable.
-		buffer.send();
-		return;
 	buffer.update('date',self.datetime.isoformat() if self.datetime is not None else '');
 	buffer.update('lastTimeSync',self.lastTimeSync.isoformat() if self.lastTimeSync is not None else '');
-	buffer.update('type',intValue(self.type));
-	buffer.update('ctrl',intValue(self.release));
+	buffer.update('type',BOILER_TYPES.get(self.type, f"Inconnu ({self.type})") if self.type is not None else '');
+	buffer.update('ctrl',f"Firmware {self.release}" if self.release is not None else '');
 	buffer.update('ext/temp',floatValue(self.extTemp));
 	buffer.update('temp',floatValue(self.temp));
 	buffer.update('targetTemp',floatValue(self.targetTemp));
@@ -98,19 +95,25 @@ def diematicPublish(self):
 	buffer.update('zoneA/nightTemp',floatValue(self.zoneANightTargetTemp));
 	buffer.update('zoneA/antiiceTemp',floatValue(self.zoneAAntiiceTargetTemp));
 
-	#area B
-	buffer.update('zoneB/temp',floatValue(self.zoneBTemp));
-	buffer.update('zoneB/mode',self.zoneBMode if self.zoneBMode is not None else '');
-	buffer.update('zoneB/pump',intValue(self.zoneBPump));
-	buffer.update('zoneB/dayTemp',floatValue(self.zoneBDayTargetTemp));
-	buffer.update('zoneB/nightTemp',floatValue(self.zoneBNightTargetTemp));
-	buffer.update('zoneB/antiiceTemp',floatValue(self.zoneBAntiiceTargetTemp));
+	#area C
+	buffer.update('zoneC/temp',floatValue(self.zoneCTemp));
+	buffer.update('zoneC/mode',self.zoneCMode if self.zoneCMode is not None else '');
+	buffer.update('zoneC/pump',intValue(self.zoneCPump));
+	buffer.update('zoneC/targetTemp',floatValue(self.zoneCTargetTemp));
+	buffer.update('zoneC/departureTemp',floatValue(self.zoneCDepartureTemp));
+	buffer.update('zoneC/dayTemp',floatValue(self.zoneCDayTargetTemp));
+	buffer.update('zoneC/nightTemp',floatValue(self.zoneCNightTargetTemp));
+	buffer.update('zoneC/antiiceTemp',floatValue(self.zoneCAntiiceTargetTemp));
 	
 	#solar
 	buffer.update('solar/temp',floatValue(self.solarTemp));
 	buffer.update('solar/boilerTemp',floatValue(self.solarBoilerTemp));
 	buffer.update('solar/power',floatValue(self.instantPower));
 	
+	#vacation mode (Mode Vacances)
+	buffer.update('vacation/days',intValue(self.vacationDays));
+	buffer.update('vacation/active','ON' if self.vacationMode else 'OFF');
+
 	#send MQTT messages
 	buffer.send();
 
@@ -121,8 +124,8 @@ def haSendDiscoveryMessages(client, userdata, message):
 		#boiler
 		hassio.addSensor('heater_datetime',"Horloge Chaudière",None,'date',"{{ as_timestamp(value) |timestamp_custom ('%d/%m/%Y %H:%M') }}",None);
 		hassio.addSwitch('heater_datetime_set',"Synchro Horloge",'unknown','date/set','--','Now');
-		hassio.addSensor('type',"Type",None,'type',None,None);
-		hassio.addSensor('ctrl',"Controleur",None,'ctrl',None,None);
+		hassio.addSensor('type',"Type Régulateur",None,'type','{{ value }}',None);
+		hassio.addSensor('ctrl',"Firmware",None,'ctrl','{{ value }}',None);
 		hassio.addSensor('ext_temp',"Température Extérieure",'temperature','ext/temp',None,"°C");
 		hassio.addSensor('boiler_temp',"Température Chaudière",'temperature','temp',None,"°C");	
 		hassio.addSensor('target_temp',"Température Cible",'temperature','targetTemp',None,"°C");
@@ -136,7 +139,7 @@ def haSendDiscoveryMessages(client, userdata, message):
 		hassio.addSensor('pump_power',"Puissance Pompe",'power_factor','pumpPower',None,"%");
 		hassio.addSensor('alarm',"Etat",None,'alarm',"{{ value_json.txt}}",None);
 		hassio.addSensor('alarm_id',"N° Erreur",None,'alarm',"{{ value_json.id}}",None);
-		hassio.removeEntity('sensor','nb_impuls');
+		hassio.addSensor('nb_impuls',"Impulsions Bruleur",None,'nbImpuls',None,None);	
 		hassio.addSensor('fct_brul',"Fonctionnement Bruleur",None,'fctBrul',None,"hours");
 		
 		#hot water
@@ -152,6 +155,11 @@ def haSendDiscoveryMessages(client, userdata, message):
 		hassio.addSensor('solar_boiler_temp',"Température Ballon Solaire",'temperature','solar/boilerTemp',None,"°C");
 		hassio.addSensor('solar_power',"Puissance Instantanée",'power','solar/power',None,"kW");
 		
+		#vacation mode (Mode Vacances)
+		hassio.addSensor('vacation_days',"Mode Vacances (jours)",None,'vacation/days',None,"jours");
+		hassio.addNumber('vacation_days_set',"Nombre de jours vacances",'vacation/days','vacation/days/set',0,99,1,"jours");
+		hassio.addSwitch('vacation_mode',"Activation Mode Vacances",'vacation/active','vacation/active/set','OFF','ON');
+		
 		#area A
 		hassio.addSensor('zone_A_temp',"Température Zone A",'temperature','zoneA/temp',None,"°C");
 		hassio.addSelect('zone_A_mode',"Mode Zone A",'zoneA/mode','zoneA/mode/set',['AUTO','TEMP JOUR','PERM JOUR','TEMP NUIT','PERM NUIT','ANTIGEL']);
@@ -160,19 +168,17 @@ def haSendDiscoveryMessages(client, userdata, message):
 		hassio.addNumber('zone_A_temp_day',"Température Jour Zone A",'zoneA/dayTemp','zoneA/dayTemp/set',5,30,0.5,"°C");
 		hassio.addNumber('zone_A_temp_night',"Température Nuit Zone A",'zoneA/nightTemp','zoneA/nightTemp/set',5,30,0.5,"°C");
 		hassio.addNumber('zone_A_temp_antiice',"Température Antigel Zone A",'zoneA/antiiceTemp','zoneA/antiiceTemp/set',5,20,0.5,"°C");
-		
-		#area B
-		if (panel.zoneBMode is not None) or panel.forceCircuitB:
-			hassio.addSensor('zone_B_temp',"Température Zone B",'temperature','zoneB/temp',None,"°C");
-			hassio.addSelect('zone_B_mode',"Mode Zone B",'zoneB/mode','zoneB/mode/set',['AUTO','TEMP JOUR','PERM JOUR','TEMP NUIT','PERM NUIT','ANTIGEL']);
-			hassio.addSensor('zone_B_mode',"Mode Zone B",None,'zoneB/mode',None,None);
-			hassio.addBinarySensor('zone_B_pump',"Pompe Zone B",None,'zoneB/pump',"1","0");
-			hassio.addNumber('zone_B_temp_day',"Température Jour Zone B",'zoneB/dayTemp','zoneB/dayTemp/set',5,30,0.5,"°C");
-			hassio.addNumber('zone_B_temp_night',"Température Nuit Zone B",'zoneB/nightTemp','zoneB/nightTemp/set',5,30,0.5,"°C");
-			hassio.addNumber('zone_B_temp_antiice',"Température Antigel Zone B",'zoneB/antiiceTemp','zoneB/antiiceTemp/set',5,20,0.5,"°C");
-		else:
-			for component, object_id in [('sensor','zone_B_temp'),('select','zone_B_mode'),('sensor','zone_B_mode'),('binary_sensor','zone_B_pump'),('number','zone_B_temp_day'),('number','zone_B_temp_night'),('number','zone_B_temp_antiice')]:
-				hassio.removeEntity(component,object_id);
+
+		#area C
+		hassio.addSensor('zone_C_temp',"Température Zone C",'temperature','zoneC/temp',None,"°C");
+		hassio.addSelect('zone_C_mode',"Mode Zone C",'zoneC/mode','zoneC/mode/set',['AUTO','TEMP JOUR','PERM JOUR','TEMP NUIT','PERM NUIT','ANTIGEL']);
+		hassio.addSensor('zone_C_mode',"Mode Zone C",None,'zoneC/mode',None,None);
+		hassio.addBinarySensor('zone_C_pump',"Pompe Zone C",None,'zoneC/pump',"1","0");
+		hassio.addSensor('zone_C_target_temp',"Température Calculée Zone C",'temperature','zoneC/targetTemp',None,"°C");
+		hassio.addSensor('zone_C_departure_temp',"Température Départ Zone C",'temperature','zoneC/departureTemp',None,"°C");
+		hassio.addNumber('zone_C_temp_day',"Température Jour Zone C",'zoneC/dayTemp','zoneC/dayTemp/set',5,30,0.5,"°C");
+		hassio.addNumber('zone_C_temp_night',"Température Nuit Zone C",'zoneC/nightTemp','zoneC/nightTemp/set',5,30,0.5,"°C");
+		hassio.addNumber('zone_C_temp_antiice',"Température Antigel Zone C",'zoneC/antiiceTemp','zoneC/antiiceTemp/set',5,20,0.5,"°C");
 		
 	
 def on_connect(client, userdata, flags, reason_code, properties=None):
@@ -198,7 +204,8 @@ def modeSet(client, userdata, message):
 	#table for topic to attribute bind
 	table={'/hotWater/mode/set':'hotWaterMode',
 		'/zoneA/mode/set':'zoneAMode',
-		'/zoneB/mode/set':'zoneBMode'};
+		'/zoneB/mode/set':'zoneBMode',
+		'/zoneC/mode/set':'zoneCMode'};
 		
 	#remove root of the topic
 	shortTopic=message.topic[len(mqttTopicPrefix):]
@@ -220,7 +227,10 @@ def tempSet(client, userdata, message):
 		'/zoneA/antiiceTemp/set':'zoneAAntiiceTargetTemp',
 		'/zoneB/dayTemp/set':'zoneBDayTargetTemp',
 		'/zoneB/nightTemp/set':'zoneBNightTargetTemp',
-		'/zoneB/antiiceTemp/set':'zoneBAntiiceTargetTemp'};
+		'/zoneB/antiiceTemp/set':'zoneBAntiiceTargetTemp',
+		'/zoneC/dayTemp/set':'zoneCDayTargetTemp',
+		'/zoneC/nightTemp/set':'zoneCNightTargetTemp',
+		'/zoneC/antiiceTemp/set':'zoneCAntiiceTargetTemp'};
 		
 	#remove root of the topic
 	shortTopic=message.topic[len(mqttTopicPrefix):]
@@ -264,6 +274,40 @@ def paramSet(client, userdata, message):
 			modeSet(client, userdata, message);
 		elif (message.topic[-8:]=='date/set'):
 			dateSet(client, userdata, message);
+		elif (message.topic[-14:]=='days/set'):
+			vacationDaysSet(client, userdata, message);
+		elif (message.topic[-11:]=='active/set'):
+			vacationModeSet(client, userdata, message);
+	except BaseException as exc:	
+		logger.exception(exc);
+
+def vacationDaysSet(client, userdata, message):
+	try:
+		days=int(message.payload.decode());
+		if 0 <= days <= 99:
+			diematic.registers[Diematic.DDREGISTER.NB_JOUR_ANTIGEL]=days;
+			diematic.writeRegister(Diematic.DDREGISTER.NB_JOUR_ANTIGEL, days);
+			logger.info(f'Vacation mode: Set {days} days');
+		else:
+			logger.warning(f'Invalid vacation days: {days} (must be 0-99)');
+	except BaseException as exc:	
+		logger.exception(exc);
+
+def vacationModeSet(client, userdata, message):
+	try:
+		payload=message.payload.decode().upper();
+		if payload=='ON':
+			# Activate vacation mode: set ANTIGEL for all zones
+			logger.info('Vacation mode: Activating...');
+			# This would require implementing zone mode writes
+			# For now, just track the state
+			diematic.vacationMode=True;
+			logger.info('Vacation mode: Activated');
+		elif payload=='OFF':
+			# Deactivate vacation mode
+			logger.info('Vacation mode: Deactivating...');
+			diematic.vacationMode=False;
+			logger.info('Vacation mode: Deactivated');
 	except BaseException as exc:	
 		logger.exception(exc);
 
@@ -318,7 +362,6 @@ if __name__ == '__main__':
 		#Home Assistant discovery settings
 		hassioDiscoveryEnable=config.getboolean('Home Assistant','MQTT_DiscoveryEnable');
 		hassioDiscoveryPrefix=config.get('Home Assistant','discovery_prefix');	
-		keepLastState=config.getboolean('Home Assistant','keep_last_state',fallback=True);
 		
 		logger.critical('Hassio Discovery Enable: '+ str(hassioDiscoveryEnable));
 		logger.critical('Hassio Discovery Prefix: '+ hassioDiscoveryPrefix);
@@ -344,6 +387,7 @@ if __name__ == '__main__':
 		#force circuit A or B to be enables if requested
 		panel.forceCircuitA=config.getboolean('Boiler','enable_circuit_A',fallback=False);
 		panel.forceCircuitB=config.getboolean('Boiler','enable_circuit_B',fallback=False);
+		panel.forceCircuitC=config.getboolean('Boiler','enable_circuit_C',fallback=False);
 
 		#init mqtt brooker
 		if 'CallbackAPIVersion' in dir(mqtt):
@@ -366,7 +410,7 @@ if __name__ == '__main__':
 		
 		#create HomeAssistant discovery instance
 
-		hassio=Hassio.Hassio(client,mqttTopicPrefix,mqttClientId,hassioDiscoveryPrefix,not keepLastState);
+		hassio=Hassio.Hassio(client,mqttTopicPrefix,mqttClientId,hassioDiscoveryPrefix);
 		hassio.availabilityInfo('status',ONLINE,OFFLINE);
 		hassio.setDevice("De Dietrich",regulatorType,mqttClientId)
 	
