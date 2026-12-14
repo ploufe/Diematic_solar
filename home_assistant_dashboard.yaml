@@ -1,0 +1,265 @@
+# Home Assistant Dashboard Configuration for Diematic Solar
+# Add this to your Home Assistant configuration.yaml or create a separate dashboard
+
+# Customize entities with friendly names and icons
+homeassistant:
+  customize:
+    # Boiler General
+    sensor.heater_datetime:
+      friendly_name: "Horloge Chaudière"
+      icon: mdi:clock
+    sensor.type:
+      friendly_name: "Type Régulateur"
+      icon: mdi:information
+    sensor.ctrl:
+      friendly_name: "Numéro Contrôleur"
+      icon: mdi:numeric
+    sensor.ext_temp:
+      friendly_name: "Température Extérieure"
+      icon: mdi:thermometer
+    sensor.boiler_temp:
+      friendly_name: "Température Chaudière"
+      icon: mdi:thermometer
+    sensor.target_temp:
+      friendly_name: "Température Cible"
+      icon: mdi:thermometer
+    sensor.return_temp:
+      friendly_name: "Température Retour"
+      icon: mdi:thermometer
+    sensor.water_pressure:
+      friendly_name: "Pression d'eau"
+      icon: mdi:gauge
+    
+    # Burner
+    sensor.power:
+      friendly_name: "Puissance Brûleur"
+      icon: mdi:fire
+    binary_sensor.burner_status:
+      friendly_name: "État Brûleur"
+      icon: mdi:fire
+    sensor.smoke_temp:
+      friendly_name: "Température Fumées"
+      icon: mdi:thermometer
+    sensor.ionization_current:
+      friendly_name: "Courant Ionisation"
+      icon: mdi:lightning-bolt
+    sensor.fan_speed:
+      friendly_name: "Vitesse Ventilateur"
+      icon: mdi:fan
+    sensor.pump_power:
+      friendly_name: "Puissance Pompe Principale"
+      icon: mdi:water-pump
+    sensor.fct_brul:
+      friendly_name: "Heures de Fonctionnement"
+      icon: mdi:counter
+    
+    # Hot Water
+    binary_sensor.hot_water_pump:
+      friendly_name: "Pompe ECS"
+      icon: mdi:water-pump
+    sensor.hot_water_temp:
+      friendly_name: "Température ECS"
+      icon: mdi:thermometer
+    select.hot_water_mode:
+      friendly_name: "Mode ECS"
+      icon: mdi:water-heater
+    number.hot_water_temp_day:
+      friendly_name: "Cible ECS Jour"
+      icon: mdi:thermometer-high
+    number.hot_water_temp_night:
+      friendly_name: "Cible ECS Nuit"
+      icon: mdi:thermometer-low
+    
+    # Solar
+    sensor.solar_temp:
+      friendly_name: "Température Capteurs Solaires"
+      icon: mdi:sun-thermometer
+    sensor.solar_boiler_temp:
+      friendly_name: "Température Ballon Solaire"
+      icon: mdi:water-thermometer
+    sensor.solar_power:
+      friendly_name: "Puissance Solaire"
+      icon: mdi:solar-power
+    
+    # Zone A
+    sensor.zone_a_temp:
+      friendly_name: "Température Zone A"
+      icon: mdi:thermometer
+    select.zone_a_mode:
+      friendly_name: "Mode Zone A"
+      icon: mdi:home-thermostat
+    binary_sensor.zone_a_pump:
+      friendly_name: "Pompe Zone A"
+      icon: mdi:water-pump
+    number.zone_a_temp_day:
+      friendly_name: "Cible Zone A Jour"
+      icon: mdi:thermometer-high
+    number.zone_a_temp_night:
+      friendly_name: "Cible Zone A Nuit"
+      icon: mdi:thermometer-low
+    number.zone_a_antiice_temp:
+      friendly_name: "Cible Zone A Antigel"
+      icon: mdi:snowflake
+
+# Groups for dashboard organization
+group:
+  # Boiler Overview
+  boiler_general:
+    name: "🔥 Chaudière - Général"
+    icon: mdi:fire-circle
+    entities:
+      - sensor.heater_datetime
+      - switch.heater_datetime_set
+      - sensor.type
+      - sensor.ctrl
+      - sensor.ext_temp
+      - binary_sensor.boiler_status
+      - sensor.alarm
+      - sensor.alarm_id
+
+  boiler_temperatures:
+    name: "🌡️ Chaudière - Températures"
+    icon: mdi:thermometer-lines
+    entities:
+      - sensor.boiler_temp
+      - sensor.target_temp
+      - sensor.return_temp
+      - sensor.water_pressure
+
+  # Burner
+  burner_control:
+    name: "🔥 Brûleur - Contrôle"
+    icon: mdi:flame
+    entities:
+      - binary_sensor.burner_status
+      - sensor.power
+      - sensor.pump_power
+
+  burner_diagnostics:
+    name: "🔥 Brûleur - Diagnostic"
+    icon: mdi:chart-line
+    entities:
+      - sensor.smoke_temp
+      - sensor.ionization_current
+      - sensor.fan_speed
+      - sensor.fct_brul
+
+  # Hot Water
+  hot_water:
+    name: "💧 Eau Chaude Sanitaire"
+    icon: mdi:water-heater
+    entities:
+      - binary_sensor.hot_water_pump
+      - sensor.hot_water_temp
+      - select.hot_water_mode
+      - number.hot_water_temp_day
+      - number.hot_water_temp_night
+
+  # Solar
+  solar_production:
+    name: "☀️ Chauffage Solaire"
+    icon: mdi:solar-panel
+    entities:
+      - sensor.solar_temp
+      - sensor.solar_boiler_temp
+      - sensor.solar_power
+
+  # Zones
+  zone_a:
+    name: "🏠 Zone A - Chauffage"
+    icon: mdi:home-thermometer
+    entities:
+      - sensor.zone_a_temp
+      - select.zone_a_mode
+      - binary_sensor.zone_a_pump
+      - number.zone_a_temp_day
+      - number.zone_a_temp_night
+      - number.zone_a_antiice_temp
+
+  zone_b:
+    name: "🏠 Zone B - Chauffage"
+    icon: mdi:home-thermometer
+    entities:
+      - sensor.zone_b_temp
+      - select.zone_b_mode
+      - binary_sensor.zone_b_pump
+      - number.zone_b_temp_day
+      - number.zone_b_temp_night
+      - number.zone_b_antiice_temp
+
+---
+
+# ALTERNATIVE: Lovelace Dashboard YAML (put in www/lovelace/diematic.yaml)
+# or use Home Assistant UI to create cards
+
+type: custom:mod-card
+title: "🔥 Diematic Solar - Tableau de Bord"
+cards:
+  - type: entities
+    title: "🔥 Chaudière - Général"
+    icon: mdi:fire-circle
+    entities:
+      - entity: sensor.heater_datetime
+      - entity: switch.heater_datetime_set
+      - entity: sensor.type
+      - entity: sensor.alarm
+      - entity: binary_sensor.boiler_status
+
+  - type: entities
+    title: "🌡️ Chaudière - Températures"
+    icon: mdi:thermometer-lines
+    entities:
+      - entity: sensor.boiler_temp
+      - entity: sensor.target_temp
+      - entity: sensor.return_temp
+      - entity: sensor.ext_temp
+      - entity: sensor.water_pressure
+
+  - type: entities
+    title: "🔥 Brûleur"
+    icon: mdi:flame
+    entities:
+      - entity: binary_sensor.burner_status
+      - entity: sensor.power
+      - entity: sensor.fan_speed
+      - entity: sensor.smoke_temp
+      - entity: sensor.pump_power
+      - entity: sensor.fct_brul
+
+  - type: entities
+    title: "💧 Eau Chaude Sanitaire"
+    icon: mdi:water-heater
+    entities:
+      - entity: binary_sensor.hot_water_pump
+      - entity: sensor.hot_water_temp
+      - entity: select.hot_water_mode
+      - entity: number.hot_water_temp_day
+      - entity: number.hot_water_temp_night
+
+  - type: entities
+    title: "☀️ Chauffage Solaire"
+    icon: mdi:solar-panel
+    entities:
+      - entity: sensor.solar_temp
+      - entity: sensor.solar_boiler_temp
+      - entity: sensor.solar_power
+
+  - type: entities
+    title: "🏠 Zone A"
+    icon: mdi:home-thermometer
+    entities:
+      - entity: sensor.zone_a_temp
+      - entity: select.zone_a_mode
+      - entity: binary_sensor.zone_a_pump
+      - entity: number.zone_a_temp_day
+      - entity: number.zone_a_temp_night
+
+  - type: entities
+    title: "🏠 Zone B"
+    icon: mdi:home-thermometer
+    entities:
+      - entity: sensor.zone_b_temp
+      - entity: select.zone_b_mode
+      - entity: binary_sensor.zone_b_pump
+      - entity: number.zone_b_temp_day
+      - entity: number.zone_b_temp_night
