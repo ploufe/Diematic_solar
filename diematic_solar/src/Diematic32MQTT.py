@@ -5,7 +5,7 @@ import sys,signal,threading
 import configparser
 import logging, logging.config
 import DDModbus,Diematic3Panel,Diematic4Panel,DiematicDeltaPanel,Hassio
-from Diematic import BOILER_TYPES, ERROR_CODES
+from Diematic import BOILER_TYPES, ERROR_CODES, DDREGISTER
 import paho.mqtt.client as mqtt
 import json
 import time,datetime
@@ -289,8 +289,8 @@ def vacationDaysSet(client, userdata, message):
 	try:
 		days=int(message.payload.decode());
 		if 0 <= days <= 99:
-			panel.registers[Diematic.DDREGISTER.NB_JOUR_ANTIGEL]=days;
-			panel.writeRegister(Diematic.DDREGISTER.NB_JOUR_ANTIGEL, days);
+			panel.registers[DDREGISTER.NB_JOUR_ANTIGEL]=days;
+			panel.writeRegister(DDREGISTER.NB_JOUR_ANTIGEL, days);
 			logger.info(f'Vacation mode: Set {days} days');
 		else:
 			logger.warning(f'Invalid vacation days: {days} (must be 0-99)');
