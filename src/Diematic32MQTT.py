@@ -424,6 +424,7 @@ if __name__ == '__main__':
 		client.connect_async(mqttBrokerHost, int(mqttBrokerPort))
 		client.message_callback_add(mqttTopicPrefix+'/+/+/set',paramSet)
 		client.message_callback_add(mqttTopicPrefix+'/date/set',paramSet)
+		client.message_callback_add(mqttTopicPrefix+'/vacation/+/set',paramSet)
 		if hassioDiscoveryEnable:
 			client.message_callback_add(hassioDiscoveryPrefix+'/status',haSendDiscoveryMessages)
 		
