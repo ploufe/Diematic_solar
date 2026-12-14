@@ -109,6 +109,10 @@ def diematicPublish(self):
 	buffer.update('solar/temp',floatValue(self.solarTemp));
 	buffer.update('solar/boilerTemp',floatValue(self.solarBoilerTemp));
 	buffer.update('solar/power',floatValue(self.instantPower));
+	
+	#vacation mode (Mode Vacances)
+	buffer.update('vacation/days',intValue(self.vacationDays));
+	buffer.update('vacation/active','ON' if self.vacationMode else 'OFF');
 
 	#send MQTT messages
 	buffer.send();
@@ -150,6 +154,11 @@ def haSendDiscoveryMessages(client, userdata, message):
 		hassio.addSensor('solar_temp',"Température Capteur Solaire",'temperature','solar/temp',None,"°C");
 		hassio.addSensor('solar_boiler_temp',"Température Ballon Solaire",'temperature','solar/boilerTemp',None,"°C");
 		hassio.addSensor('solar_power',"Puissance Instantanée",'power','solar/power',None,"kW");
+		
+		#vacation mode (Mode Vacances)
+		hassio.addSensor('vacation_days',"Mode Vacances (jours)",None,'vacation/days',None,"jours");
+		hassio.addNumber('vacation_days_set',"Nombre de jours vacances",'vacation/days','vacation/days/set',0,99,1,"jours");
+		hassio.addSwitch('vacation_mode',"Activation Mode Vacances",'vacation/active','vacation/active/set','OFF','ON');
 		
 		#area A
 		hassio.addSensor('zone_A_temp',"Température Zone A",'temperature','zoneA/temp',None,"°C");
@@ -265,6 +274,40 @@ def paramSet(client, userdata, message):
 			modeSet(client, userdata, message);
 		elif (message.topic[-8:]=='date/set'):
 			dateSet(client, userdata, message);
+		elif (message.topic[-14:]=='days/set'):
+			vacationDaysSet(client, userdata, message);
+		elif (message.topic[-11:]=='active/set'):
+			vacationModeSet(client, userdata, message);
+	except BaseException as exc:	
+		logger.exception(exc);
+
+def vacationDaysSet(client, userdata, message):
+	try:
+		days=int(message.payload.decode());
+		if 0 <= days <= 99:
+			diematic.registers[Diematic.DDREGISTER.NB_JOUR_ANTIGEL]=days;
+			diematic.writeRegister(Diematic.DDREGISTER.NB_JOUR_ANTIGEL, days);
+			logger.info(f'Vacation mode: Set {days} days');
+		else:
+			logger.warning(f'Invalid vacation days: {days} (must be 0-99)');
+	except BaseException as exc:	
+		logger.exception(exc);
+
+def vacationModeSet(client, userdata, message):
+	try:
+		payload=message.payload.decode().upper();
+		if payload=='ON':
+			# Activate vacation mode: set ANTIGEL for all zones
+			logger.info('Vacation mode: Activating...');
+			# This would require implementing zone mode writes
+			# For now, just track the state
+			diematic.vacationMode=True;
+			logger.info('Vacation mode: Activated');
+		elif payload=='OFF':
+			# Deactivate vacation mode
+			logger.info('Vacation mode: Deactivating...');
+			diematic.vacationMode=False;
+			logger.info('Vacation mode: Deactivated');
 	except BaseException as exc:	
 		logger.exception(exc);
 

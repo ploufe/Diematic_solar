@@ -205,6 +205,10 @@ class Diematic:
 		self.solarBoilerTemp=None;
 		self.instantPower=None;
 		
+		# Vacation mode (Mode Vacances)
+		self.vacationDays=None;
+		self.vacationMode=None;
+		
 	def initRegulator(self):
 		#RS485 converter connexion init
 		self.initConnection();
@@ -489,6 +493,9 @@ class Diematic:
 			self.alarm['txt']='Indisponible';
 		else:
 			self.alarm['txt']=ERROR_CODES.get(self.alarm['id'], 'Défaut inconnu');
+		
+		# Vacation mode (Mode Vacances)
+		self.vacationDays=self.registers[DDREGISTER.NB_JOUR_ANTIGEL];
 		
 		#hotwater
 		self.hotWaterPump=(self.registers[DDREGISTER.BASE_ECS] & 0x20) >>5;
