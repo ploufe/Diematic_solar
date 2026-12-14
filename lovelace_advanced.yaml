@@ -204,8 +204,8 @@ views:
         subtitle: "Gestion de la protection antigel"
 
       - type: custom:mushroom-entity-card
-        entity: switch.diematic_vacation_mode
-        name: "Activation Mode Vacances"
+        entity: switch.vacation_mode
+        name: "🏖️ Activer Mode Vacances"
         icon: mdi:beach
         theme: Backend-selected
         layout: vertical
@@ -214,13 +214,13 @@ views:
         title: "Configuration & Suivi Vacances"
         icon: mdi:calendar-clock
         entities:
-          - entity: number.diematic_vacation_days_set
-            name: "Durée (jours)"
-          - entity: sensor.vacation_status
-            name: "Statut Vacances"
-          - entity: sensor.vacation_return_date
+          - entity: number.vacation_days_set
+            name: "📅 Durée (jours)"
+          - entity: sensor.statut_vacances
+            name: "Status"
+          - entity: sensor.date_retour_vacances
             name: "📅 Date de Retour"
-          - entity: sensor.vacation_countdown_hours
+          - entity: sensor.heures_restantes_vacances
             name: "⏱️ Heures Restantes"
         
       # ==================== ☀️ CHAUFFAGE SOLAIRE ====================

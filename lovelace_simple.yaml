@@ -47,17 +47,15 @@ views:
         title: "🏖️ MODE VACANCES"
         icon: mdi:beach
         entities:
-          - entity: switch.diematic_vacation_mode
-            name: "Activation Vacances"
-          - entity: number.diematic_vacation_days_set
-            name: "Durée (jours)"
-          - entity: sensor.diematic_vacation_days
-            name: "Jours Configurés"
-          - entity: sensor.vacation_status
-            name: "Statut"
-          - entity: sensor.vacation_return_date
+          - entity: switch.vacation_mode
+            name: "🏖️ Activer Vacances"
+          - entity: number.vacation_days_set
+            name: "📅 Durée (jours)"
+          - entity: sensor.statut_vacances
+            name: "Status"
+          - entity: sensor.date_retour_vacances
             name: "📅 Date Retour"
-          - entity: sensor.vacation_countdown_hours
+          - entity: sensor.heures_restantes_vacances
             name: "⏱️ Heures Restantes"
 
       # ==================== 🌡️ CAPTEURS ====================

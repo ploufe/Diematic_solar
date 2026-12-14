@@ -189,6 +189,7 @@ def on_connect(client, userdata, flags, reason_code, properties=None):
 	#subscribe to control messages with Q0s of 2
 	client.subscribe(mqttTopicPrefix+'/+/+/set',2);
 	client.subscribe(mqttTopicPrefix+'/date/set',2);
+	client.subscribe(mqttTopicPrefix+'/vacation/+/set',2);  # Subscribe to vacation topics
 	if hassioDiscoveryEnable:
 		client.subscribe(hassioDiscoveryPrefix+'/status',2);
 		# Send discovery messages immediately on connect
@@ -303,9 +304,23 @@ def vacationModeSet(client, userdata, message):
 		if payload=='ON':
 			# Activate vacation mode: set ANTIGEL for all zones
 			logger.info('Vacation mode: Activating...');
-			# This would require implementing zone mode writes
-			# For now, just track the state
 			diematic.vacationMode=True;
+			# Apply ANTIGEL mode to all available zones
+			try:
+				diematic.zoneAMode='ANTIGEL';
+				logger.info('Vacation mode: Zone A set to ANTIGEL');
+			except Exception as e:
+				logger.warning(f'Could not set Zone A to ANTIGEL: {e}');
+			try:
+				diematic.zoneBMode='ANTIGEL';
+				logger.info('Vacation mode: Zone B set to ANTIGEL');
+			except Exception as e:
+				logger.warning(f'Could not set Zone B to ANTIGEL: {e}');
+			try:
+				diematic.zoneCMode='ANTIGEL';
+				logger.info('Vacation mode: Zone C set to ANTIGEL');
+			except Exception as e:
+				logger.warning(f'Could not set Zone C to ANTIGEL: {e}');
 			logger.info('Vacation mode: Activated');
 		elif payload=='OFF':
 			# Deactivate vacation mode
