@@ -1,0 +1,287 @@
+# Home Assistant Configuration Example for Diematic Solar
+# This file shows how to organize the Diematic sensors better
+
+homeassistant:
+  # Customize entity display and categories
+  customize:
+    # Diagnostic sensors (hidden in normal view)
+    sensor.alarm_id:
+      entity_category: diagnostic
+    sensor.nb_impuls:
+      entity_category: diagnostic
+    sensor.fct_brul:
+      entity_category: diagnostic
+    
+    # Add friendly names and icons
+    sensor.boiler_temp:
+      friendly_name: "Température Chaudière"
+      icon: mdi:thermometer
+    
+    sensor.ext_temp:
+      friendly_name: "Température Extérieure"
+      icon: mdi:thermometer
+    
+    sensor.solar_temp:
+      friendly_name: "☀️ Capteur Solaire"
+      icon: mdi:solar-panel
+    
+    sensor.solar_boiler_temp:
+      friendly_name: "☀️ Ballon Solaire"
+      icon: mdi:water-boiler
+    
+    sensor.solar_power:
+      friendly_name: "☀️ Puissance Instantanée"
+      icon: mdi:lightning-bolt
+
+# Group sensors logically (optional, for older HA versions)
+group:
+  chaudiere:
+    name: "🔥 Chaudière"
+    icon: mdi:fire
+    entities:
+      - sensor.heater_datetime
+      - sensor.boiler_temp
+      - sensor.target_temp
+      - sensor.return_temp
+      - sensor.ext_temp
+      - sensor.water_pressure
+      - binary_sensor.burner_status
+      - sensor.power
+      - sensor.smoke_temp
+      - sensor.ionization_current
+      - sensor.fan_speed
+
+  zone_a:
+    name: "🏠 Zone A"
+    icon: mdi:thermometer
+    entities:
+      - sensor.zone_a_temp
+      - sensor.zone_a_mode
+      - binary_sensor.zone_a_pump
+
+  zone_b:
+    name: "🏠 Zone B"
+    icon: mdi:thermometer
+    entities:
+      - sensor.zone_b_temp
+      - sensor.zone_b_mode
+      - binary_sensor.zone_b_pump
+
+  zone_c:
+    name: "🏠 Zone C"
+    icon: mdi:thermometer
+    entities:
+      - sensor.zone_c_temp
+      - sensor.zone_c_mode
+      - binary_sensor.zone_c_pump
+      - sensor.zone_c_target_temp
+      - sensor.zone_c_departure_temp
+
+  eau_chaude:
+    name: "💧 Eau Chaude Sanitaire"
+    icon: mdi:water-boiler
+    entities:
+      - sensor.hot_water_temp
+      - sensor.hot_water_mode
+      - binary_sensor.hot_water_pump
+
+  solaire:
+    name: "☀️ Chauffage Solaire"
+    icon: mdi:solar-panel
+    entities:
+      - sensor.solar_temp
+      - sensor.solar_boiler_temp
+      - sensor.solar_power
+
+  diagnostic:
+    name: "🔧 Diagnostic Modbus"
+    icon: mdi:tools
+    entities:
+      - sensor.alarm
+      - sensor.alarm_id
+      - sensor.heater_datetime
+
+# Template sensors for computed values (if needed)
+template:
+  - sensor:
+      - name: "Différence Température Solar"
+        unique_id: "solar_delta_temp"
+        unit_of_measurement: "°C"
+        state: >
+          {{ (states('sensor.solar_temp') | float(0) - 
+             states('sensor.solar_boiler_temp') | float(0)) | round(1) }}
+        icon: mdi:delta
+
+      - name: "Différence Température Chaudière"
+        unique_id: "boiler_delta_temp"
+        unit_of_measurement: "°C"
+        state: >
+          {{ (states('sensor.boiler_temp') | float(0) - 
+             states('sensor.return_temp') | float(0)) | round(1) }}
+        icon: mdi:delta
+
+---
+# LOVELACE UI CONFIGURATION (dashboard)
+# Save as: /config/ui-lovelace.yaml or create in Home Assistant UI
+
+type: vertical-stack
+cards:
+  # Header
+  - type: custom:mushroom-title-card
+    title: 🏠 Chauffage Diematic Solar
+    subtitle: Système de chauffage intégré
+
+  # First row - Main metrics
+  - type: horizontal-stack
+    cards:
+      - type: custom:mushroom-template-card
+        primary: Chaudière
+        secondary: "{{ states('sensor.boiler_temp') }}°C"
+        icon: mdi:fire
+        
+      - type: custom:mushroom-template-card
+        primary: Extérieur
+        secondary: "{{ states('sensor.ext_temp') }}°C"
+        icon: mdi:cloud-outline
+        
+      - type: custom:mushroom-template-card
+        primary: Solaire
+        secondary: "{{ states('sensor.solar_temp') }}°C"
+        icon: mdi:solar-panel
+        
+      - type: custom:mushroom-template-card
+        primary: ECS
+        secondary: "{{ states('sensor.hot_water_temp') }}°C"
+        icon: mdi:water-boiler
+
+  # Heating zones
+  - type: horizontal-stack
+    cards:
+      # Zone A
+      - type: entities
+        title: "🏠 Zone A"
+        state_color: false
+        entities:
+          - entity: sensor.zone_a_temp
+            name: Température
+          - entity: sensor.zone_a_mode
+            name: Mode
+          - entity: binary_sensor.zone_a_pump
+            name: Pompe
+
+      # Zone B
+      - type: entities
+        title: "🏠 Zone B"
+        state_color: false
+        entities:
+          - entity: sensor.zone_b_temp
+            name: Température
+          - entity: sensor.zone_b_mode
+            name: Mode
+          - entity: binary_sensor.zone_b_pump
+            name: Pompe
+
+      # Zone C
+      - type: entities
+        title: "🏠 Zone C"
+        state_color: false
+        entities:
+          - entity: sensor.zone_c_temp
+            name: Température
+          - entity: sensor.zone_c_mode
+            name: Mode
+          - entity: binary_sensor.zone_c_pump
+            name: Pompe
+          - entity: sensor.zone_c_target_temp
+            name: Cible calculée
+          - entity: sensor.zone_c_departure_temp
+            name: Départ
+
+  # Solar details
+  - type: entities
+    title: "☀️ Chauffage Solaire"
+    state_color: false
+    entities:
+      - entity: sensor.solar_temp
+        name: Température Capteur
+      - entity: sensor.solar_boiler_temp
+        name: Température Ballon
+      - entity: sensor.solar_power
+        name: Puissance Instantanée
+      - entity: template.solar_delta_temp
+        name: Différence (Capteur - Ballon)
+
+  # Heater details
+  - type: entities
+    title: "🔥 Chaudière - Détails"
+    state_color: false
+    entities:
+      - entity: sensor.boiler_temp
+        name: Température Chaudière
+      - entity: sensor.target_temp
+        name: Température Cible
+      - entity: sensor.return_temp
+        name: Température Retour
+      - entity: template.boiler_delta_temp
+        name: Différence (Chaudière - Retour)
+      - entity: sensor.water_pressure
+        name: Pression Eau
+      - entity: binary_sensor.burner_status
+        name: État Brûleur
+      - entity: sensor.power
+        name: Puissance Brûleur
+      - entity: sensor.fan_speed
+        name: Vitesse Ventilateur
+
+  # Diagnostics
+  - type: entities
+    title: "🔧 Diagnostic"
+    state_color: false
+    entities:
+      - entity: sensor.alarm
+        name: Alerte
+      - entity: sensor.alarm_id
+        name: Code Erreur
+      - entity: sensor.heater_datetime
+        name: Horloge Chaudière
+
+---
+# AUTOMATIONS FOR ALERTS
+
+automation:
+  - alias: "Alert: Low temperature in Zone A"
+    trigger:
+      platform: numeric_state
+      entity_id: sensor.zone_a_temp
+      below: 15
+    action:
+      service: persistent_notification.create
+      data:
+        title: "⚠️ Zone A - Température basse"
+        message: "Température Zone A: {{ states('sensor.zone_a_temp') }}°C"
+        notification_id: "zone_a_low_temp"
+
+  - alias: "Alert: Boiler temperature too high"
+    trigger:
+      platform: numeric_state
+      entity_id: sensor.boiler_temp
+      above: 80
+    action:
+      service: persistent_notification.create
+      data:
+        title: "⚠️ Chaudière - Surchauffe"
+        message: "Température chaudière: {{ states('sensor.boiler_temp') }}°C"
+        notification_id: "boiler_overheat"
+
+  - alias: "Alert: Heater alarm"
+    trigger:
+      platform: state
+      entity_id: sensor.alarm
+    condition:
+      template: "{{ trigger.to_state.state != 'OK' }}"
+    action:
+      service: persistent_notification.create
+      data:
+        title: "🚨 Alerte Chaudière"
+        message: "{{ states('sensor.alarm') }} (Code: {{ states('sensor.alarm_id') }})"
+        notification_id: "heater_alarm"
