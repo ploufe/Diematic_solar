@@ -1,0 +1,23 @@
+{
+  "addons": [
+    {
+      "name": "Diematic Solar",
+      "slug": "diematic_solar",
+      "description": "MQTT interface for De Dietrich Diematic heater with solar support",
+      "url": "https://github.com/ploufe/Diematic_solar",
+      "version": "1.2.7",
+      "homeassistant": "2021.1",
+      "startup": "services",
+      "boot": "auto",
+      "build": true,
+      "image": "ghcr.io/ploufe/diematic-solar-{arch}",
+      "arch": [
+        "armhf",
+        "armv7",
+        "aarch64",
+        "amd64",
+        "i386"
+      ]
+    }
+  ]
+}
