@@ -290,7 +290,9 @@ def vacationDaysSet(client, userdata, message):
 		days=int(message.payload.decode());
 		if 0 <= days <= 99:
 			panel.registers[DDREGISTER.NB_JOUR_ANTIGEL]=days;
-			panel.writeRegister(DDREGISTER.NB_JOUR_ANTIGEL, days);
+			# Send register update via modbus
+			reg=DDModbus.RegisterSet(DDREGISTER.NB_JOUR_ANTIGEL.value, [days]);
+			panel.regUpdateRequest.put(reg);
 			logger.info(f'Vacation mode: Set {days} days');
 		else:
 			logger.warning(f'Invalid vacation days: {days} (must be 0-99)');
