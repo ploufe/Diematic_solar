@@ -91,6 +91,24 @@ ERROR_CODES = {
 	0xFFFF: "Indisponible"
 }
 
+# Solar system status codes (Registre 469 - SOLAR_PUMP_STATUS)
+SOLAR_PUMP_CODES = {
+	0x0000: "Arrêt normal",
+	0x0001: "Pompe en marche",
+	0x8001: "Pompe active",
+	0x8000: "Arrêt système",
+	0xFFFF: "Erreur/Indisponible"
+}
+
+# Solar unknown register codes (Registre 470 - SOLAR_UNKNOWN)
+# Hypothèses: Pression, débit, valve, ou statut collecteur
+SOLAR_SYSTEM_CODES = {
+	0x0000: "Arrêt",
+	0x8001: "Actif",
+	0x8000: "Panne détectée",
+	0xFFFF: "Indisponible"
+}
+
 # Bit field masks for mode registers
 # Used for zone/hotwater mode updates to preserve certain bits
 MODE_ZONE_MASK = 0x50          # Zone mode mask (bits 4-6) - preserves hotwater bits
@@ -215,6 +233,10 @@ class Diematic:
 		self.solarTemp=None;
 		self.solarBoilerTemp=None;
 		self.instantPower=None;
+		self.solarPumpStatus=None;
+		self.solarPumpStatusText="Indisponible";
+		self.solarSystemStatus=None;
+		self.solarSystemStatusText="Indisponible";
 		
 		# Vacation mode (Mode Vacances)
 		self.vacationDays=None;
@@ -652,8 +674,21 @@ class Diematic:
 		solarTempReg = self.registers.get(DDREGISTER.SOLAR_TEMP, None)
 		solarBoilerTempReg = self.registers.get(DDREGISTER.SOLAR_BOILER_TEMP, None)
 		instantPowerReg = self.registers.get(DDREGISTER.INSTANT_POWER, None)
+		solarPumpStatusReg = self.registers.get(DDREGISTER.SOLAR_PUMP_STATUS, None)
+		solarSystemStatusReg = self.registers.get(DDREGISTER.SOLAR_UNKNOWN, None)
+		
+		# Decode solar pump status to human-readable text
+		if solarPumpStatusReg is not None:
+			self.solarPumpStatus = solarPumpStatusReg
+			self.solarPumpStatusText = SOLAR_PUMP_CODES.get(solarPumpStatusReg, f"Code inconnu (0x{solarPumpStatusReg:04X})")
+		
+		# Decode solar system status to human-readable text
+		if solarSystemStatusReg is not None:
+			self.solarSystemStatus = solarSystemStatusReg
+			self.solarSystemStatusText = SOLAR_SYSTEM_CODES.get(solarSystemStatusReg, f"Code inconnu (0x{solarSystemStatusReg:04X})")
 		
 		self.logger.info(f'Solar raw registers: TEMP={solarTempReg} BOILER_TEMP={solarBoilerTempReg} POWER={instantPowerReg}');
+		self.logger.info(f'Solar status: Pump=[{self.solarPumpStatusText}] System=[{self.solarSystemStatusText}]');
 		
 		self.solarTemp=self.float10(solarTempReg if solarTempReg is not None else 0xFFFF);
 		self.solarBoilerTemp=self.float10(solarBoilerTempReg if solarBoilerTempReg is not None else 0xFFFF);

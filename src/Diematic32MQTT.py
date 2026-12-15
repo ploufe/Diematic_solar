@@ -113,6 +113,8 @@ def diematicPublish(self):
 	buffer.update('solar/temp',floatValue(self.solarTemp));
 	buffer.update('solar/boilerTemp',floatValue(self.solarBoilerTemp));
 	buffer.update('solar/power',floatValue(self.instantPower));
+	buffer.update('solar/pumpStatus',self.solarPumpStatusText);
+	buffer.update('solar/systemStatus',self.solarSystemStatusText);
 	
 	#vacation mode (Mode Vacances)
 	buffer.update('vacation/days',intValue(self.vacationDays));
@@ -160,6 +162,8 @@ def haSendDiscoveryMessages(client, userdata, message):
 		hassio.addSensor('solar_temp',"Température Capteur Solaire",'temperature','solar/temp',None,"°C");
 		hassio.addSensor('solar_boiler_temp',"Température Ballon Solaire",'temperature','solar/boilerTemp',None,"°C");
 		hassio.addSensor('solar_power',"Puissance Instantanée",'power','solar/power',None,"kW");
+		hassio.addSensor('solar_pump_status',"État Pompe Solaire",None,'solar/pumpStatus',None,None);
+		hassio.addSensor('solar_system_status',"État Système Solaire",None,'solar/systemStatus',None,None);
 		
 		#vacation mode (Mode Vacances)
 		hassio.addNumber('vacation_days_set',"Nombre de jours vacances",'vacation/days','vacation/days/set',0,99,1,"jours");
