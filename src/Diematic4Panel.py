@@ -6,7 +6,7 @@ import logging, logging.config
 import DDModbus
 import time,datetime,pytz
 from enum import IntEnum
-from Diematic import Diematic,DDREGISTER
+from Diematic import Diematic,DDREGISTER,MODE_ZONE_MASK,MODE_HOTWATER_MASK
 
 #definition for state machine used for modBus data exchange
 
@@ -90,31 +90,22 @@ class Diematic4Panel(Diematic):
 				mode=currentMode[DDREGISTER.MODE_A];
 				self.logger.info('Mode A current value :'+str(mode));
 				
-				#update mode with mode requests					
+				#update mode with mode requests (preserve other bits using masks)
 				if (not(self.zoneAModeUpdateRequest.empty())):
-					mode= (mode & 0x50) | self.zoneAModeUpdateRequest.get();
+					mode = (mode & MODE_ZONE_MASK) | self.zoneAModeUpdateRequest.get()
 					
 				if (not(self.hotWaterModeUpdateRequest.empty()) and (self.zoneBMode is None)):
-					mode= (mode & 0x2F) | self.hotWaterModeUpdateRequest.get();
+					mode = (mode & MODE_HOTWATER_MASK) | self.hotWaterModeUpdateRequest.get()
 
 				self.logger.info('Mode A next value :'+str(mode));
 				#specific case for antiice request
 				#following write procedure is an empirical solution to have remote control refresh while updating mode
 				if (mode==1):
-					#set antiice day number to 1
-					#set antiice day number to 0
-					#set mode A number to requested value
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
-
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode])
 				#general case
 				#following write procedure is an empirical solution to have remote control refresh while updating mode
 				else:
-					#set mode A
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
-					#set antiice day number to 1
-					#set mode A again
-					#set mode A again
-					#set antiice day number to 0
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode])
 			
 				#request register refresh
 				self.refreshRequest=True;
@@ -130,37 +121,27 @@ class Diematic4Panel(Diematic):
 				mode=currentMode[DDREGISTER.MODE_B];
 				self.logger.info('Mode B current value :'+str(mode));
 				
-				#update mode with mode requests					
+				#update mode with mode requests (preserve other bits using masks)
 				if (not(self.zoneBModeUpdateRequest.empty())):
-					mode= (mode & 0x50) | self.zoneBModeUpdateRequest.get();
+					mode = (mode & MODE_ZONE_MASK) | self.zoneBModeUpdateRequest.get()
 					
 				if (not(self.hotWaterModeUpdateRequest.empty()) and (self.zoneBMode)):
-					mode= (mode & 0x2F) | self.hotWaterModeUpdateRequest.get();
+					mode = (mode & MODE_HOTWATER_MASK) | self.hotWaterModeUpdateRequest.get()
 
 				self.logger.info('Mode B next value :'+str(mode));
 				#specific case for antiice request
 				#following write procedure is an empirical solution to have remote control refresh while updating mode
 				if (mode==1):
-					#set antiice day number to 1
-					#set antiice day number to 0
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
-					#set mode B number to requested value
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
-
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0])
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode])
 				#general case
 				#following write procedure is an empirical solution to have remote control refresh while updating mode
 				else:
-					#set mode B
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
-					#set antiice day number to 1
-					#set mode B again
-					#self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
-					#set mode B again
-					#set antiice day number to 0
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode])
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0])
 			
 				#request refresh
-				self.refreshRequest=True;					
+				self.refreshRequest=True					
 
 #modbus loop, shall run in a specific thread. Allow to exchange register values with the Diematic regulator
 	def loop(self):

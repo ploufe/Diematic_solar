@@ -91,6 +91,12 @@ ERROR_CODES = {
 	0xFFFF: "Indisponible"
 }
 
+# Bit field masks for mode registers
+# Used for zone/hotwater mode updates to preserve certain bits
+MODE_ZONE_MASK = 0x50          # Zone mode mask (bits 4-6) - preserves hotwater bits
+MODE_HOTWATER_MASK = 0x2F      # Hotwater mode mask (bits 0-5) - preserves zone bits
+BURNER_STATUS_BIT = 0x08       # Burner status bit in BASE_ECS register
+
 #This class allow to read/write parameters to Diematic regulator with the helo of a RS485/TCPIP converter
 #refresh of attributes From regulator is done roughly every minute
 #update request to the regulator are done within 10 s and trigger a whole read refresh
@@ -441,6 +447,25 @@ class Diematic:
 	@property
 	def fctBrul(self):
 			return self._fctBrul;
+
+	def _get_vacation_days(self):
+		"""Helper method: Get vacation days with proper handling of persistence window.
+		Returns in-memory value during 2s persistence window, otherwise reads from device."""
+		from Diematic3Panel import _lastVacationDaysWriteTime_ref
+		
+		timeSinceVacationWrite = time.time() - _lastVacationDaysWriteTime_ref[0]
+		if timeSinceVacationWrite < 2.0:
+			# Use in-memory value during persistence window
+			vacationDays = self.vacationDays if self.vacationDays is not None else 0
+			self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}')
+		else:
+			# Read from device when safe
+			currentDays = self.modBusInterface.masterReadAnalog(
+				self.regulatorAddress, DDREGISTER.NB_JOUR_ANTIGEL.value, 1)
+			vacationDays = currentDays[DDREGISTER.NB_JOUR_ANTIGEL] if (
+				currentDays and DDREGISTER.NB_JOUR_ANTIGEL in currentDays) else 0
+		
+		return vacationDays
 
 #decoding property to decode Modbus encoded float values	
 	def float10(self,reg):

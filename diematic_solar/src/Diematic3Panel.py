@@ -6,7 +6,7 @@ import logging, logging.config
 import DDModbus
 import time,datetime,pytz
 from enum import IntEnum
-from Diematic import Diematic,DDREGISTER
+from Diematic import Diematic,DDREGISTER,MODE_ZONE_MASK,MODE_HOTWATER_MASK
 
 #definition for state machine used for modBus data exchange
 class DDModBusStatus(IntEnum):
@@ -101,6 +101,33 @@ class Diematic3Panel(Diematic):
 		#print('==========================================')
 		return(True);
 
+	def _apply_mode_update(self, mode_register, is_antiice):
+		"""Helper method: Applies empirical write sequence for mode updates.
+		This is an empirical solution to ensure remote control refreshes while updating mode."""
+		vacationDays = self._get_vacation_days()
+		
+		if is_antiice:
+			# Antiice sequence: set to 1, restore, write mode
+			self.modBusInterface.masterWriteAnalog(
+				self.regulatorAddress, DDREGISTER.NB_JOUR_ANTIGEL.value, [1])
+			time.sleep(0.5)
+			self.modBusInterface.masterWriteAnalog(
+				self.regulatorAddress, DDREGISTER.NB_JOUR_ANTIGEL.value, [vacationDays])
+			self.modBusInterface.masterWriteAnalog(
+				self.regulatorAddress, mode_register, [mode_register])
+		else:
+			# General sequence: write mode, set antigel to 1, write mode twice more
+			self.modBusInterface.masterWriteAnalog(
+				self.regulatorAddress, mode_register, [mode_register])
+			self.modBusInterface.masterWriteAnalog(
+				self.regulatorAddress, DDREGISTER.NB_JOUR_ANTIGEL.value, [1])
+			self.modBusInterface.masterWriteAnalog(
+				self.regulatorAddress, mode_register, [mode_register])
+			time.sleep(0.5)
+			self.modBusInterface.masterWriteAnalog(
+				self.regulatorAddress, mode_register, [mode_register])
+			self.modBusInterface.masterWriteAnalog(
+				self.regulatorAddress, DDREGISTER.NB_JOUR_ANTIGEL.value, [vacationDays])
 
 #this property is used by the Modbus loop to set register dedicated to Mode A and hotwater mode (in case of no usage of B area)		
 	def modeAUpdate(self):
@@ -113,55 +140,16 @@ class Diematic3Panel(Diematic):
 				mode=currentMode[DDREGISTER.MODE_A];
 				self.logger.info('Mode A current value :'+str(mode));
 				
-				#update mode with mode requests					
+				#update mode with mode requests (preserve other bits using masks)
 				if (not(self.zoneAModeUpdateRequest.empty())):
-					mode= (mode & 0x50) | self.zoneAModeUpdateRequest.get();
+					mode = (mode & MODE_ZONE_MASK) | self.zoneAModeUpdateRequest.get()
 					
 				if (not(self.hotWaterModeUpdateRequest.empty()) and (self.zoneBMode is None)):
-					mode= (mode & 0x2F) | self.hotWaterModeUpdateRequest.get();
+					mode = (mode & MODE_HOTWATER_MASK) | self.hotWaterModeUpdateRequest.get()
 
-				self.logger.info('Mode A next value :'+str(mode));
-				
-				# Don't read vacation days from device during persistence window (~2s after write)
-				# Use the value in memory instead to avoid re-writing 0 before device persists
-				timeSinceVacationWrite = time.time() - _lastVacationDaysWriteTime_ref[0]
-				if (timeSinceVacationWrite < 2.0):
-					# Use in-memory value (already set by MQTT callback)
-					vacationDays = self.vacationDays if self.vacationDays is not None else 0
-					self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}');
-				else:
-					# Read from device (safe to read now that value is persisted)
-					currentDays=self.modBusInterface.masterReadAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,1);
-					vacationDays = currentDays[DDREGISTER.NB_JOUR_ANTIGEL] if (currentDays and DDREGISTER.NB_JOUR_ANTIGEL in currentDays) else 0;
-				
-				#specific case for antiice request
-				#following write procedure is an empirical solution to have remote control refresh while updating mode
-				if (mode==1):
-					#set antiice day number to 1
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
-					time.sleep(0.5);
-					#restore original vacation days setting
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
-					#set mode A number to requested value
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
-
-				#general case
-				#following write procedure is an empirical solution to have remote control refresh while updating mode
-				else:
-					#set mode A
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
-					#set antiice day number to 1
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
-					#set mode A again
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
-					time.sleep(0.5);
-					#set mode A again
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
-					#restore original vacation days setting
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
-			
-				#request register refresh
-				self.refreshRequest=True;
+				self.logger.info('Mode A next value :'+str(mode))
+				self._apply_mode_update(DDREGISTER.MODE_A.value, mode == 1)
+				self.refreshRequest = True
 
 #this property is used by the Modbus loop to set register dedicated to Mode B and hotwater mode (in case of usage of B area)					
 	def modeBUpdate(self):
@@ -174,55 +162,16 @@ class Diematic3Panel(Diematic):
 				mode=currentMode[DDREGISTER.MODE_B];
 				self.logger.info('Mode B current value :'+str(mode));
 				
-				#update mode with mode requests					
+				#update mode with mode requests (preserve other bits using masks)
 				if (not(self.zoneBModeUpdateRequest.empty())):
-					mode= (mode & 0x50) | self.zoneBModeUpdateRequest.get();
+					mode = (mode & MODE_ZONE_MASK) | self.zoneBModeUpdateRequest.get()
 					
 				if (not(self.hotWaterModeUpdateRequest.empty()) and (self.zoneBMode)):
-					mode= (mode & 0x2F) | self.hotWaterModeUpdateRequest.get();
+					mode = (mode & MODE_HOTWATER_MASK) | self.hotWaterModeUpdateRequest.get()
 
-				self.logger.info('Mode B next value :'+str(mode));
-				
-				# Don't read vacation days from device during persistence window (~2s after write)
-				# Use the value in memory instead to avoid re-writing 0 before device persists
-				timeSinceVacationWrite = time.time() - _lastVacationDaysWriteTime_ref[0]
-				if (timeSinceVacationWrite < 2.0):
-					# Use in-memory value (already set by MQTT callback)
-					vacationDays = self.vacationDays if self.vacationDays is not None else 0
-					self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}');
-				else:
-					# Read from device (safe to read now that value is persisted)
-					currentDays=self.modBusInterface.masterReadAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,1);
-					vacationDays = currentDays[DDREGISTER.NB_JOUR_ANTIGEL] if (currentDays and DDREGISTER.NB_JOUR_ANTIGEL in currentDays) else 0;
-				
-				#specific case for antiice request
-				#following write procedure is an empirical solution to have remote control refresh while updating mode
-				if (mode==1):
-					#set antiice day number to 1
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
-					time.sleep(0.5);
-					#restore original vacation days setting
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
-					#set mode B number to requested value
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
-
-				#general case
-				#following write procedure is an empirical solution to have remote control refresh while updating mode
-				else:
-					#set mode B
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
-					#set antiice day number to 1
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
-					#set mode B again
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
-					time.sleep(0.5);
-					#set mode B again
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
-					#restore original vacation days setting
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
-			
-				#request refresh
-				self.refreshRequest=True;
+				self.logger.info('Mode B next value :'+str(mode))
+				self._apply_mode_update(DDREGISTER.MODE_B.value, mode == 1)
+				self.refreshRequest = True
 
 #this property is used by the Modbus loop to set register dedicated to Mode C (hot water bits 0x50 are kept unchanged)
 	def modeCUpdate(self):
@@ -234,36 +183,10 @@ class Diematic3Panel(Diematic):
 			if (currentMode):
 				mode=currentMode[DDREGISTER.MODE_C];
 				self.logger.info('Mode C current value :'+str(mode));
-				mode= (mode & 0x50) | self.zoneCModeUpdateRequest.get();
-				self.logger.info('Mode C next value :'+str(mode));
-				
-				# Don't read vacation days from device during persistence window (~2s after write)
-				# Use the value in memory instead to avoid re-writing 0 before device persists
-				timeSinceVacationWrite = time.time() - _lastVacationDaysWriteTime_ref[0]
-				if (timeSinceVacationWrite < 2.0):
-					# Use in-memory value (already set by MQTT callback)
-					vacationDays = self.vacationDays if self.vacationDays is not None else 0
-					self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}');
-				else:
-					# Read from device (safe to read now that value is persisted)
-					currentDays=self.modBusInterface.masterReadAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,1);
-					vacationDays = currentDays[DDREGISTER.NB_JOUR_ANTIGEL] if (currentDays and DDREGISTER.NB_JOUR_ANTIGEL in currentDays) else 0;
-				
-				#same empirical write sequence as circuits A and B
-				if (mode==1):
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
-					time.sleep(0.5);
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_C.value,[mode]);
-				else:
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_C.value,[mode]);
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_C.value,[mode]);
-					time.sleep(0.5);
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_C.value,[mode]);
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
-				#request refresh
-				self.refreshRequest=True;
+				mode = (mode & MODE_ZONE_MASK) | self.zoneCModeUpdateRequest.get()
+				self.logger.info('Mode C next value :'+str(mode))
+				self._apply_mode_update(DDREGISTER.MODE_C.value, mode == 1)
+				self.refreshRequest = True
 
 #modbus loop, shall run in a specific thread. Allow to exchange register values with the Dielatic regulator
 	def loop(self):
