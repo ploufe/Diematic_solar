@@ -14,6 +14,14 @@ class DDModBusStatus(IntEnum):
 	SLAVE=1;
 	MASTER=2;
 
+# Reference to global lastRegisterWriteTime (will be set by MQTT module)
+_lastRegisterWriteTime_ref = [0]  # Use list to allow modification from other module
+
+def set_last_register_write_time(timestamp):
+	"""Set the global register write time (called from MQTT module)"""
+	global _lastRegisterWriteTime_ref
+	_lastRegisterWriteTime_ref[0] = timestamp
+
 #This class allow to read/write parameters to Diematic3 regulator with the helo of a RS485/TCPIP converter
 #refresh of attributes From regulator is done roughly every minute
 #update request to the regulator are done within 10 s and trigger a whole read refresh
@@ -284,9 +292,9 @@ class Diematic3Panel(Diematic):
 							
 						
 						#update registers, todo condition for refresh launch
-						# Wait at least 1.5s after register write before refreshing (device persistence delay)
-						timeSinceWrite=time.time()-self.lastRegisterWriteTime;
-						refreshAllowed=(timeSinceWrite >= 1.5) or (self.lastRegisterWriteTime==0);
+						# Wait at least 1.5s after ANY register write (global tracking) before refreshing (device persistence delay)
+						timeSinceWrite=time.time()-_lastRegisterWriteTime_ref[0];
+						refreshAllowed=(timeSinceWrite >= 1.5) or (_lastRegisterWriteTime_ref[0]==0);
 						if (((time.time()-self.lastSynchroTimestamp) > (self.refreshPeriod-5)) or (self.refreshRequest and refreshAllowed)):
 							if (self.refreshRegisters()):
 								self.lastSynchroTimestamp=time.time();

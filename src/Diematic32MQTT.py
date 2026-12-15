@@ -299,6 +299,10 @@ def vacationDaysSet(client, userdata, message):
 			time.sleep(0.5);
 			reg2=DDModbus.RegisterSet(DDREGISTER.NB_JOUR_ANTIGEL.value, [days]);
 			panel.regUpdateRequest.put(reg2);
+			# Mark globally when write was queued (before sleep to track earliest write)
+			# This is shared across ALL panel instances to ensure no instance reads too soon
+			globalWriteTime=time.time();
+			Diematic3Panel.set_last_register_write_time(globalWriteTime);
 			# Wait longer for the register to persist on device before refresh reads it
 			time.sleep(1.0);
 			# Republish immediately so Home Assistant sees the change
