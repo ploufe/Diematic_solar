@@ -334,8 +334,12 @@ class Diematic3Panel(Diematic):
 							if (self.refreshRegisters()):
 								self.lastSynchroTimestamp=time.time();
 							
+								# Check if vacation days is still in persistence window
+								timeSinceVacationWrite = time.time() - _lastVacationDaysWriteTime_ref[0]
+								skipVacationRead = (timeSinceVacationWrite < 3.0)
+								
 								#refresh regulator attribute
-								self.refreshAttributes();
+								self.refreshAttributes(skip_vacation_days_read=skipVacationRead);
 								
 								#clear Flag
 								self.refreshRequest=False;

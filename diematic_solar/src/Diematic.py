@@ -463,7 +463,7 @@ class Diematic:
 		return(retValue);
 
 #this property is used to refresh class functionnal attributes with data extracted from the regulator	
-	def refreshAttributes(self):
+	def refreshAttributes(self, skip_vacation_days_read=False):
 		FAN_SPEED_MAX=5900;
 		
 		#boiler
@@ -497,8 +497,14 @@ class Diematic:
 		else:
 			self.alarm['txt']=ERROR_CODES.get(self.alarm['id'], 'Défaut inconnu');
 		
-		# Vacation mode (Mode Vacances)
-		self.vacationDays=self.registers[DDREGISTER.NB_JOUR_ANTIGEL] if self.registers[DDREGISTER.NB_JOUR_ANTIGEL] is not None else 0;
+		# Vacation mode (Mode Vacances) - Don't re-read during persistence window
+		if skip_vacation_days_read:
+			# Keep the previous value during persistence window
+			self.logger.debug(f'Skipping vacation days read during persistence window, keeping={self.vacationDays}');
+		else:
+			self.vacationDays=self.registers[DDREGISTER.NB_JOUR_ANTIGEL] if self.registers[DDREGISTER.NB_JOUR_ANTIGEL] is not None else 0;
+			if self.vacationDays != None:
+				self.logger.info(f'RefreshAttributes: vacation days read from device = {self.vacationDays}');
 		
 		#hotwater
 		self.hotWaterPump=(self.registers[DDREGISTER.BASE_ECS] & 0x20) >>5;
