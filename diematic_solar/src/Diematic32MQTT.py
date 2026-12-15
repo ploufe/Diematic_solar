@@ -299,6 +299,9 @@ def vacationDaysSet(client, userdata, message):
 			# The global register write timing (1.5s delay) handles persistence protection
 			reg=DDModbus.RegisterSet(DDREGISTER.NB_JOUR_ANTIGEL.value, [days]);
 			panel.regUpdateRequest.put(reg);
+			# Flag to prevent mode updates from overwriting this value during persistence
+			from Diematic3Panel import set_last_vacation_days_write_time
+			set_last_vacation_days_write_time(time.time());
 			# Republish immediately so Home Assistant sees the change
 			diematicPublish(panel);
 			logger.info(f'Vacation mode: Set {days} days');
