@@ -292,12 +292,15 @@ def vacationDaysSet(client, userdata, message):
 			panel.registers[DDREGISTER.NB_JOUR_ANTIGEL]=days;
 			panel.vacationDays=days;
 			# Use same write sequence as mode updates to ensure register persists
-			# Write 1, wait for refresh, then write actual value
+			# Write 1, wait for device to process, then write actual value
+			# Then wait for device to persist before refresh reads it back
 			reg1=DDModbus.RegisterSet(DDREGISTER.NB_JOUR_ANTIGEL.value, [1]);
 			panel.regUpdateRequest.put(reg1);
 			time.sleep(0.5);
 			reg2=DDModbus.RegisterSet(DDREGISTER.NB_JOUR_ANTIGEL.value, [days]);
 			panel.regUpdateRequest.put(reg2);
+			# Wait longer for the register to persist on device before refresh reads it
+			time.sleep(1.0);
 			# Republish immediately so Home Assistant sees the change
 			diematicPublish(panel);
 			logger.info(f'Vacation mode: Set {days} days');

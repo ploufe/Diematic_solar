@@ -131,6 +131,9 @@ class Diematic:
 		#queue for generic register write request
 		self.regUpdateRequest=queue.Queue();
 		
+		#timestamp of last register write (to avoid refresh too soon after write)
+		self.lastRegisterWriteTime=0;
+		
 		#queues for specific Mode register request
 		self.zoneAModeUpdateRequest=queue.Queue();
 		self.zoneBModeUpdateRequest=queue.Queue();

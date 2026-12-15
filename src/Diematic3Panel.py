@@ -263,11 +263,16 @@ class Diematic3Panel(Diematic):
 
 								self.logger.warning('ModBus Master Slave Synchro Error');
 								self.masterSlaveSynchro=False;
+							# Track when we last wrote a register (to avoid refresh too soon after)
+							self.lastRegisterWriteTime=time.time();
 							self.refreshRequest=True;
 							
 						
 						#update registers, todo condition for refresh launch
-						if (((time.time()-self.lastSynchroTimestamp) > (self.refreshPeriod-5)) or self.refreshRequest):
+						# Wait at least 1.5s after register write before refreshing (device persistence delay)
+						timeSinceWrite=time.time()-self.lastRegisterWriteTime;
+						refreshAllowed=(timeSinceWrite >= 1.5) or (self.lastRegisterWriteTime==0);
+						if (((time.time()-self.lastSynchroTimestamp) > (self.refreshPeriod-5)) or (self.refreshRequest and refreshAllowed)):
 							if (self.refreshRegisters()):
 								self.lastSynchroTimestamp=time.time();
 							
