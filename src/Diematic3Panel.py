@@ -274,8 +274,9 @@ class Diematic3Panel(Diematic):
 						# Wait at least 1.5s after ANY register write (global tracking) before refreshing (device persistence delay)
 						timeSinceWrite=time.time()-_lastRegisterWriteTime_ref[0];
 						refreshAllowed=(timeSinceWrite >= 1.5) or (_lastRegisterWriteTime_ref[0]==0);
-						# If a refresh was requested due to register write, enforce the persistence delay
-						refreshNeeded=(self.refreshRequest and refreshAllowed) or ((time.time()-self.lastSynchroTimestamp) > (self.refreshPeriod-5));
+						# If a refresh was requested due to register write, enforce the persistence delay.
+						# Don't allow periodic refresh to override a pending write-refresh
+						refreshNeeded=(self.refreshRequest and refreshAllowed) or ((time.time()-self.lastSynchroTimestamp) > (self.refreshPeriod-5) and not self.refreshRequest);
 						if (refreshNeeded):
 							if (self.refreshRegisters()):
 								self.lastSynchroTimestamp=time.time();
