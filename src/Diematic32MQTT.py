@@ -294,6 +294,8 @@ def vacationDaysSet(client, userdata, message):
 			# Send register update via modbus
 			reg=DDModbus.RegisterSet(DDREGISTER.NB_JOUR_ANTIGEL.value, [days]);
 			panel.regUpdateRequest.put(reg);
+			# Republish immediately so Home Assistant sees the change
+			diematicPublish(panel);
 			logger.info(f'Vacation mode: Set {days} days');
 		else:
 			logger.warning(f'Invalid vacation days: {days} (must be 0-99)');
