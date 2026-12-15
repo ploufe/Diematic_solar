@@ -103,14 +103,19 @@ class Diematic3Panel(Diematic):
 					mode= (mode & 0x2F) | self.hotWaterModeUpdateRequest.get();
 
 				self.logger.info('Mode A next value :'+str(mode));
+				
+				#get current vacation days setting to preserve it
+				currentDays=self.modBusInterface.masterReadAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,1);
+				vacationDays = currentDays[DDREGISTER.NB_JOUR_ANTIGEL] if (currentDays and DDREGISTER.NB_JOUR_ANTIGEL in currentDays) else 0;
+				
 				#specific case for antiice request
 				#following write procedure is an empirical solution to have remote control refresh while updating mode
 				if (mode==1):
 					#set antiice day number to 1
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
 					time.sleep(0.5);
-					#set antiice day number to 0
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
+					#restore original vacation days setting
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
 					#set mode A number to requested value
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
 
@@ -126,8 +131,8 @@ class Diematic3Panel(Diematic):
 					time.sleep(0.5);
 					#set mode A again
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
-					#set antiice day number to 0
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
+					#restore original vacation days setting
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
 			
 				#request register refresh
 				self.refreshRequest=True;
@@ -151,14 +156,19 @@ class Diematic3Panel(Diematic):
 					mode= (mode & 0x2F) | self.hotWaterModeUpdateRequest.get();
 
 				self.logger.info('Mode B next value :'+str(mode));
+				
+				#get current vacation days setting to preserve it
+				currentDays=self.modBusInterface.masterReadAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,1);
+				vacationDays = currentDays[DDREGISTER.NB_JOUR_ANTIGEL] if (currentDays and DDREGISTER.NB_JOUR_ANTIGEL in currentDays) else 0;
+				
 				#specific case for antiice request
 				#following write procedure is an empirical solution to have remote control refresh while updating mode
 				if (mode==1):
 					#set antiice day number to 1
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
 					time.sleep(0.5);
-					#set antiice day number to 0
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
+					#restore original vacation days setting
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
 					#set mode B number to requested value
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
 
@@ -174,8 +184,8 @@ class Diematic3Panel(Diematic):
 					time.sleep(0.5);
 					#set mode B again
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
-					#set antiice day number to 0
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
+					#restore original vacation days setting
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
 			
 				#request refresh
 				self.refreshRequest=True;
@@ -192,11 +202,16 @@ class Diematic3Panel(Diematic):
 				self.logger.info('Mode C current value :'+str(mode));
 				mode= (mode & 0x50) | self.zoneCModeUpdateRequest.get();
 				self.logger.info('Mode C next value :'+str(mode));
+				
+				#get current vacation days setting to preserve it
+				currentDays=self.modBusInterface.masterReadAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,1);
+				vacationDays = currentDays[DDREGISTER.NB_JOUR_ANTIGEL] if (currentDays and DDREGISTER.NB_JOUR_ANTIGEL in currentDays) else 0;
+				
 				#same empirical write sequence as circuits A and B
 				if (mode==1):
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
 					time.sleep(0.5);
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_C.value,[mode]);
 				else:
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_C.value,[mode]);
@@ -204,7 +219,7 @@ class Diematic3Panel(Diematic):
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_C.value,[mode]);
 					time.sleep(0.5);
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_C.value,[mode]);
-					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
+					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[vacationDays]);
 				#request refresh
 				self.refreshRequest=True;
 
