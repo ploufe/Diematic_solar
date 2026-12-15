@@ -265,8 +265,8 @@ class Diematic3Panel(Diematic):
 
 								self.logger.warning('ModBus Master Slave Synchro Error');
 								self.masterSlaveSynchro=False;
-							# Track when we last wrote a register (to avoid refresh too soon after)
-							self.lastRegisterWriteTime=time.time();
+							# Update global register write timestamp for ALL panel instances
+							set_last_register_write_time(time.time());
 							self.refreshRequest=True;
 							
 						
