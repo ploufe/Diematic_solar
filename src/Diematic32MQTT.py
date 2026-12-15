@@ -286,7 +286,7 @@ def paramSet(client, userdata, message):
 			vacationDaysSet(client, userdata, message);
 		elif message.topic.endswith('active/set'):
 			vacationModeSet(client, userdata, message);
-	except BaseException as exc:	
+	except Exception as exc:	
 		logger.exception(exc);
 
 def vacationDaysSet(client, userdata, message):
@@ -307,7 +307,7 @@ def vacationDaysSet(client, userdata, message):
 			logger.info(f'Vacation mode: Set {days} days');
 		else:
 			logger.warning(f'Invalid vacation days: {days} (must be 0-99)');
-	except BaseException as exc:	
+	except Exception as exc:	
 		logger.exception(exc);
 
 def vacationModeSet(client, userdata, message):
@@ -339,7 +339,7 @@ def vacationModeSet(client, userdata, message):
 			logger.info('Vacation mode: Deactivating...');
 			panel.vacationMode=False;
 			logger.info('Vacation mode: Deactivated');
-	except BaseException as exc:	
+	except Exception as exc:	
 		logger.exception(exc);
 
 def sigterm_exit(signum, frame):
@@ -474,7 +474,7 @@ if __name__ == '__main__':
 		#disconnect mqtt server
 		client.loop_stop();
 		logger.critical('Stopped by KeyboardInterrupt');
-	except BaseException as exc:	
+	except Exception as exc:	
 		logger.exception(exc);
 
 

@@ -9,10 +9,6 @@ from enum import IntEnum
 from Diematic import Diematic,DDREGISTER
 
 #definition for state machine used for modBus data exchange
-#TOREMOVE class DDModBusStatus(IntEnum):
-#TOREMOVE	INIT=0;
-#TOREMOVE	SLAVE=1;
-#TOREMOVE	MASTER=2;
 
 #This class allow to read/write parameters to Diematic3 regulator with the helo of a RS485/TCPIP converter
 #refresh of attributes From regulator is done roughly every minute
@@ -21,7 +17,6 @@ class Diematic4Panel(Diematic):
 	def __init__(self,ip,port,regulatorAddress,interfaceAddress,boilerTimezone='',syncTime=False):
 		
 		#state machine initialisation
-		#TOREMOVE self.busStatus=DDModBusStatus.INIT;
 		
 		super().__init__(ip,port,regulatorAddress,0,boilerTimezone,syncTime)
 
@@ -107,10 +102,7 @@ class Diematic4Panel(Diematic):
 				#following write procedure is an empirical solution to have remote control refresh while updating mode
 				if (mode==1):
 					#set antiice day number to 1
-					#TOREMOVE self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
-					#TOREMOVE time.sleep(0.5);
 					#set antiice day number to 0
-					#TOREMOVE self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
 					#set mode A number to requested value
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
 
@@ -120,14 +112,9 @@ class Diematic4Panel(Diematic):
 					#set mode A
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
 					#set antiice day number to 1
-					#TOREMOVE self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
 					#set mode A again
-					#TOREMOVE self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
-					#TOREMOVE time.sleep(0.5);
 					#set mode A again
-					#TOREMOVE self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_A.value,[mode]);
 					#set antiice day number to 0
-					#TOREMOVE self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
 			
 				#request register refresh
 				self.refreshRequest=True;
@@ -155,8 +142,6 @@ class Diematic4Panel(Diematic):
 				#following write procedure is an empirical solution to have remote control refresh while updating mode
 				if (mode==1):
 					#set antiice day number to 1
-					#TOREMOVE self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
-					#TOREMOVE time.sleep(0.5);
 					#set antiice day number to 0
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
 					#set mode B number to requested value
@@ -168,12 +153,9 @@ class Diematic4Panel(Diematic):
 					#set mode B
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
 					#set antiice day number to 1
-					#TOREMOVE self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[1]);
 					#set mode B again
 					#self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
-					#TOREMOVE time.sleep(0.5);
 					#set mode B again
-					#TOREMOVE self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.MODE_B.value,[mode]);
 					#set antiice day number to 0
 					self.modBusInterface.masterWriteAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,[0]);
 			
@@ -186,7 +168,6 @@ class Diematic4Panel(Diematic):
 		#after this timeout, interface is reset
 		VALIDITY_TIME=30
 		try:
-			#TOREMOVE self.masterSlaveSynchro=False 
 			self.run=True;
 			#reset timeout
 			self.nextSynchroTimestamp=time.time();
@@ -258,5 +239,5 @@ class Diematic4Panel(Diematic):
 				
 
 			self.logger.critical('Modbus Thread stopped');
-		except BaseException as exc:		
+		except Exception as exc:		
 			self.logger.exception(exc)

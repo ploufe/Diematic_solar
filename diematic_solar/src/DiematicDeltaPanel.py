@@ -49,5 +49,5 @@ class DiematicDeltaPanel(Diematic):
 						self.refreshAttributes();
 					
 			self.logger.critical('Modbus Thread stopped');
-		except BaseException as exc:		
+		except Exception as exc:		
 			self.logger.exception(exc)

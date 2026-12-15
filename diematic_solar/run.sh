@@ -17,10 +17,10 @@ time_sync=$(bashio::config 'time_sync')
 period=$(bashio::config 'period')
 enable_circuit_a=$(bashio::config 'enable_circuit_a')
 enable_circuit_b=$(bashio::config 'enable_circuit_b')
+enable_circuit_c=$(bashio::config 'enable_circuit_c')
 discovery_enable=$(bashio::config 'discovery_enable')
 discovery_prefix=$(bashio::config 'discovery_prefix')
 keep_last_state=$(bashio::config 'keep_last_state')
-serial_device=$(bashio::config 'serial_device')
 solar_enabled=$(bashio::config 'solar_enabled')
 
 export MQTT_BROKER_HOST="$mqtt_broker"
@@ -29,7 +29,6 @@ export MQTT_BROKER_USER="$mqtt_user"
 export MQTT_BROKER_PASSWORD="$mqtt_password"
 export MODBUS_HOST="$modbus_host"
 export MODBUS_PORT="$modbus_port"
-export SERIAL_DEVICE="$serial_device"
 export SOLAR_ENABLED="$solar_enabled"
 
 printf '%s\n' \
@@ -54,6 +53,7 @@ printf '%s\n' \
   "period: $period" \
   "enable_circuit_A: $enable_circuit_a" \
   "enable_circuit_B: $enable_circuit_b" \
+  "enable_circuit_C: $enable_circuit_c" \
   '' \
   '[Home Assistant]' \
   "MQTT_DiscoveryEnable: $discovery_enable" \

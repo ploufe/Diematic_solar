@@ -67,6 +67,8 @@ class DDREGISTER(IntEnum):
 	FCT_BRUL_UNIT=252;
 	SOLAR_TEMP=467;
 	SOLAR_BOILER_TEMP=468;
+	SOLAR_PUMP_STATUS=469;  # Solar pump status/flow (TODO: clarify exact meaning)
+	SOLAR_UNKNOWN=470;      # Unknown solar register (TODO: clarify exact meaning)
 	INSTANT_POWER=471
 
 # Boiler type mappings
