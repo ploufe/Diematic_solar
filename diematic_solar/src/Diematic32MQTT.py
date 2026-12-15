@@ -14,9 +14,6 @@ import time,datetime
 ONLINE = 'Online'
 OFFLINE = 'Offline'
 
-# Global solar enable flag
-solarEnabled = True
-
 # Global timestamp to track last register write (shared across all panel instances)
 # This prevents any panel instance from reading too soon after ANY write operation
 lastRegisterWriteTime = 0
@@ -113,10 +110,9 @@ def diematicPublish(self):
 	buffer.update('zoneC/antiiceTemp',floatValue(self.zoneCAntiiceTargetTemp));
 	
 	#solar
-	if solarEnabled:
-		buffer.update('solar/temp',floatValue(self.solarTemp));
-		buffer.update('solar/boilerTemp',floatValue(self.solarBoilerTemp));
-		buffer.update('solar/power',floatValue(self.instantPower));
+	buffer.update('solar/temp',floatValue(self.solarTemp));
+	buffer.update('solar/boilerTemp',floatValue(self.solarBoilerTemp));
+	buffer.update('solar/power',floatValue(self.instantPower));
 	
 	#vacation mode (Mode Vacances)
 	buffer.update('vacation/days',intValue(self.vacationDays));
@@ -161,10 +157,9 @@ def haSendDiscoveryMessages(client, userdata, message):
 		hassio.addNumber('hot_water_temp_night',"Température ECS Nuit",'hotWater/nightTemp','hotWater/nightTemp/set',10,80,5,"°C");
 		
 		#solar
-		if solarEnabled:
-			hassio.addSensor('solar_temp',"Température Capteur Solaire",'temperature','solar/temp',None,"°C");
-			hassio.addSensor('solar_boiler_temp',"Température Ballon Solaire",'temperature','solar/boilerTemp',None,"°C");
-			hassio.addSensor('solar_power',"Puissance Instantanée",'power','solar/power',None,"kW");
+		hassio.addSensor('solar_temp',"Température Capteur Solaire",'temperature','solar/temp',None,"°C");
+		hassio.addSensor('solar_boiler_temp',"Température Ballon Solaire",'temperature','solar/boilerTemp',None,"°C");
+		hassio.addSensor('solar_power',"Puissance Instantanée",'power','solar/power',None,"kW");
 		
 		#vacation mode (Mode Vacances)
 		hassio.addNumber('vacation_days_set',"Nombre de jours vacances",'vacation/days','vacation/days/set',0,99,1,"jours");
@@ -401,11 +396,6 @@ if __name__ == '__main__':
 		
 		logger.critical('Hassio Discovery Enable: '+ str(hassioDiscoveryEnable));
 		logger.critical('Hassio Discovery Prefix: '+ hassioDiscoveryPrefix);
-		
-		#solar settings
-		global solarEnabled
-		solarEnabled=config.getboolean('Boiler','solar_enabled',fallback=True);
-		logger.critical('Solar Enabled: '+ str(solarEnabled));
 		
 
 		#init panel
