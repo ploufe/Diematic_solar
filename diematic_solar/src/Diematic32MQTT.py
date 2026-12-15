@@ -290,6 +290,7 @@ def vacationDaysSet(client, userdata, message):
 		days=int(message.payload.decode());
 		if 0 <= days <= 99:
 			panel.registers[DDREGISTER.NB_JOUR_ANTIGEL]=days;
+			panel.vacationDays=days;
 			# Send register update via modbus
 			reg=DDModbus.RegisterSet(DDREGISTER.NB_JOUR_ANTIGEL.value, [days]);
 			panel.regUpdateRequest.put(reg);
