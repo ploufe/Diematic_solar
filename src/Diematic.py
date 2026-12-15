@@ -620,19 +620,19 @@ class Diematic:
 			
 			# fctBrul coded in hex on 2 registers
 			self._fctBrul = self.hex2reg(DDREGISTER.FCT_BRUL_DIX, DDREGISTER.FCT_BRUL_UNIT);
-			
-			#Solar - check if registers exist
-			solarTempReg = self.registers.get(DDREGISTER.SOLAR_TEMP, None)
-			solarBoilerTempReg = self.registers.get(DDREGISTER.SOLAR_BOILER_TEMP, None)
-			instantPowerReg = self.registers.get(DDREGISTER.INSTANT_POWER, None)
 		
-			self.logger.info(f'Solar raw registers: TEMP={solarTempReg} BOILER_TEMP={solarBoilerTempReg} POWER={instantPowerReg}');
+		#Solar - check if registers exist (for all panel types)
+		solarTempReg = self.registers.get(DDREGISTER.SOLAR_TEMP, None)
+		solarBoilerTempReg = self.registers.get(DDREGISTER.SOLAR_BOILER_TEMP, None)
+		instantPowerReg = self.registers.get(DDREGISTER.INSTANT_POWER, None)
 		
-			self.solarTemp=self.float10(solarTempReg if solarTempReg is not None else 0xFFFF);
-			self.solarBoilerTemp=self.float10(solarBoilerTempReg if solarBoilerTempReg is not None else 0xFFFF);
-			self.instantPower=self.float10(instantPowerReg if instantPowerReg is not None else 0xFFFF);
-			
-			self.updateCallback();
+		self.logger.info(f'Solar raw registers: TEMP={solarTempReg} BOILER_TEMP={solarBoilerTempReg} POWER={instantPowerReg}');
+		
+		self.solarTemp=self.float10(solarTempReg if solarTempReg is not None else 0xFFFF);
+		self.solarBoilerTemp=self.float10(solarBoilerTempReg if solarBoilerTempReg is not None else 0xFFFF);
+		self.instantPower=self.float10(instantPowerReg if instantPowerReg is not None else 0xFFFF);
+		
+		self.updateCallback();
 
 	
 
