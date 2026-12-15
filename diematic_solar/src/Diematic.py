@@ -632,7 +632,7 @@ class Diematic:
 			self.solarBoilerTemp=self.float10(solarBoilerTempReg if solarBoilerTempReg is not None else 0xFFFF);
 			self.instantPower=self.float10(instantPowerReg if instantPowerReg is not None else 0xFFFF);
 			
-		self.updateCallback();
+			self.updateCallback();
 
 	
 
