@@ -79,7 +79,7 @@ class Diematic3Panel(Diematic):
 		#update registers 448->471 (solar data)
 		reg=self.modBusInterface.masterReadAnalog(self.regulatorAddress,448,24);	
 		if (reg is not None):
-			self.logger.debug(f'Solar registers read: {reg}');
+			self.logger.info(f'Solar registers read (448-471): {reg}');
 			self.registers.update(reg);
 		else:
 			self.logger.warning('Failed to read solar registers 448-471');
