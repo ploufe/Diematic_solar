@@ -111,10 +111,8 @@ SOLAR_SYSTEM_CODES = {
 
 # Bit field masks for mode registers
 # Used for zone/hotwater mode updates to preserve certain bits
-# IMPORTANT: These are CLEAR masks (inverted), not preserve masks!
-# They specify which bits to CLEAR before ORing the new value
-MODE_ZONE_CLEAR = 0xAF           # 0b10101111 - Clear zone mode bits (4-6), preserve hot water bits (0-3,7)
-MODE_HOTWATER_CLEAR = 0xD0       # 0b11010000 - Clear hot water bits (0-5), preserve zone bits (6-7)
+MODE_ZONE_MASK = 0x50          # Zone mode mask (bits 4-6) - preserves hotwater bits
+MODE_HOTWATER_MASK = 0x2F      # Hotwater mode mask (bits 0-5) - preserves zone bits
 BURNER_STATUS_BIT = 0x08       # Burner status bit in BASE_ECS register
 
 #This class allow to read/write parameters to Diematic regulator with the helo of a RS485/TCPIP converter
