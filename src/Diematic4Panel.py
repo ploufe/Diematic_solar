@@ -6,7 +6,7 @@ import logging, logging.config
 import DDModbus
 import time,datetime,pytz
 from enum import IntEnum
-from Diematic import Diematic,DDREGISTER,MODE_ZONE_MASK,MODE_HOTWATER_MASK
+from Diematic import Diematic,DDREGISTER,MODE_ZONE_CLEAR,MODE_HOTWATER_CLEAR
 
 #definition for state machine used for modBus data exchange
 
@@ -92,10 +92,10 @@ class Diematic4Panel(Diematic):
 				
 				#update mode with mode requests (preserve other bits using masks)
 				if (not(self.zoneAModeUpdateRequest.empty())):
-					mode = (mode & MODE_ZONE_MASK) | self.zoneAModeUpdateRequest.get()
+					mode = (mode & MODE_ZONE_CLEAR) | self.zoneAModeUpdateRequest.get()
 					
 				if (not(self.hotWaterModeUpdateRequest.empty()) and (self.zoneBMode is None)):
-					mode = (mode & MODE_HOTWATER_MASK) | self.hotWaterModeUpdateRequest.get()
+					mode = (mode & MODE_HOTWATER_CLEAR) | self.hotWaterModeUpdateRequest.get()
 
 				self.logger.info('Mode A next value :'+str(mode));
 				#specific case for antiice request
@@ -123,10 +123,10 @@ class Diematic4Panel(Diematic):
 				
 				#update mode with mode requests (preserve other bits using masks)
 				if (not(self.zoneBModeUpdateRequest.empty())):
-					mode = (mode & MODE_ZONE_MASK) | self.zoneBModeUpdateRequest.get()
+					mode = (mode & MODE_ZONE_CLEAR) | self.zoneBModeUpdateRequest.get()
 					
 				if (not(self.hotWaterModeUpdateRequest.empty()) and (self.zoneBMode)):
-					mode = (mode & MODE_HOTWATER_MASK) | self.hotWaterModeUpdateRequest.get()
+					mode = (mode & MODE_HOTWATER_CLEAR) | self.hotWaterModeUpdateRequest.get()
 
 				self.logger.info('Mode B next value :'+str(mode));
 				#specific case for antiice request

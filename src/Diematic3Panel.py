@@ -6,7 +6,7 @@ import logging, logging.config
 import DDModbus
 import time,datetime,pytz
 from enum import IntEnum
-from Diematic import Diematic,DDREGISTER,MODE_ZONE_MASK,MODE_HOTWATER_MASK
+from Diematic import Diematic,DDREGISTER,MODE_ZONE_CLEAR,MODE_HOTWATER_CLEAR
 
 #definition for state machine used for modBus data exchange
 class DDModBusStatus(IntEnum):
@@ -142,10 +142,10 @@ class Diematic3Panel(Diematic):
 				
 				#update mode with mode requests (preserve other bits using masks)
 				if (not(self.zoneAModeUpdateRequest.empty())):
-					mode = (mode & MODE_ZONE_MASK) | self.zoneAModeUpdateRequest.get()
+					mode = (mode & MODE_ZONE_CLEAR) | self.zoneAModeUpdateRequest.get()
 					
 				if (not(self.hotWaterModeUpdateRequest.empty()) and (self.zoneBMode is None)):
-					mode = (mode & MODE_HOTWATER_MASK) | self.hotWaterModeUpdateRequest.get()
+					mode = (mode & MODE_HOTWATER_CLEAR) | self.hotWaterModeUpdateRequest.get()
 
 				self.logger.info('Mode A next value :'+str(mode))
 				self._apply_mode_update(DDREGISTER.MODE_A.value, mode == 1)
@@ -164,10 +164,10 @@ class Diematic3Panel(Diematic):
 				
 				#update mode with mode requests (preserve other bits using masks)
 				if (not(self.zoneBModeUpdateRequest.empty())):
-					mode = (mode & MODE_ZONE_MASK) | self.zoneBModeUpdateRequest.get()
+					mode = (mode & MODE_ZONE_CLEAR) | self.zoneBModeUpdateRequest.get()
 					
 				if (not(self.hotWaterModeUpdateRequest.empty()) and (self.zoneBMode)):
-					mode = (mode & MODE_HOTWATER_MASK) | self.hotWaterModeUpdateRequest.get()
+					mode = (mode & MODE_HOTWATER_CLEAR) | self.hotWaterModeUpdateRequest.get()
 
 				self.logger.info('Mode B next value :'+str(mode))
 				self._apply_mode_update(DDREGISTER.MODE_B.value, mode == 1)
@@ -183,7 +183,7 @@ class Diematic3Panel(Diematic):
 			if (currentMode):
 				mode=currentMode[DDREGISTER.MODE_C];
 				self.logger.info('Mode C current value :'+str(mode));
-				mode = (mode & MODE_ZONE_MASK) | self.zoneCModeUpdateRequest.get()
+				mode = (mode & MODE_ZONE_CLEAR) | self.zoneCModeUpdateRequest.get()
 				self.logger.info('Mode C next value :'+str(mode))
 				self._apply_mode_update(DDREGISTER.MODE_C.value, mode == 1)
 				self.refreshRequest = True
