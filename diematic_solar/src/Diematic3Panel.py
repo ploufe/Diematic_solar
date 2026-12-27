@@ -128,7 +128,7 @@ class Diematic3Panel(Diematic):
 				if (timeSinceVacationWrite < 2.0):
 					# Use in-memory value (already set by MQTT callback)
 					vacationDays = self.vacationDays if self.vacationDays is not None else 0
-					self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}');
+					self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}'); self.logger.debug(f'Vacation days value: self.vacationDays={self.vacationDays}');
 				else:
 					# Read from device (safe to read now that value is persisted)
 					currentDays=self.modBusInterface.masterReadAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,1);
@@ -189,7 +189,7 @@ class Diematic3Panel(Diematic):
 				if (timeSinceVacationWrite < 2.0):
 					# Use in-memory value (already set by MQTT callback)
 					vacationDays = self.vacationDays if self.vacationDays is not None else 0
-					self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}');
+					self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}'); self.logger.debug(f'Vacation days value: self.vacationDays={self.vacationDays}');
 				else:
 					# Read from device (safe to read now that value is persisted)
 					currentDays=self.modBusInterface.masterReadAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,1);
@@ -243,7 +243,7 @@ class Diematic3Panel(Diematic):
 				if (timeSinceVacationWrite < 2.0):
 					# Use in-memory value (already set by MQTT callback)
 					vacationDays = self.vacationDays if self.vacationDays is not None else 0
-					self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}');
+					self.logger.debug(f'Using in-memory vacation days during persistence: {vacationDays}'); self.logger.debug(f'Vacation days value: self.vacationDays={self.vacationDays}');
 				else:
 					# Read from device (safe to read now that value is persisted)
 					currentDays=self.modBusInterface.masterReadAnalog(self.regulatorAddress,DDREGISTER.NB_JOUR_ANTIGEL.value,1);

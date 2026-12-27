@@ -196,7 +196,6 @@ def on_connect(client, userdata, flags, reason_code, properties=None):
 	#subscribe to control messages with Q0s of 2
 	client.subscribe(mqttTopicPrefix+'/+/+/set',2);
 	client.subscribe(mqttTopicPrefix+'/date/set',2);
-	client.subscribe(mqttTopicPrefix+'/vacation/+/set',2);  # Subscribe to vacation topics
 	if hassioDiscoveryEnable:
 		client.subscribe(hassioDiscoveryPrefix+'/status',2);
 		# Send discovery messages immediately on connect
@@ -440,7 +439,6 @@ if __name__ == '__main__':
 		client.connect_async(mqttBrokerHost, int(mqttBrokerPort))
 		client.message_callback_add(mqttTopicPrefix+'/+/+/set',paramSet)
 		client.message_callback_add(mqttTopicPrefix+'/date/set',paramSet)
-		client.message_callback_add(mqttTopicPrefix+'/vacation/+/set',paramSet)
 		if hassioDiscoveryEnable:
 			client.message_callback_add(hassioDiscoveryPrefix+'/status',haSendDiscoveryMessages)
 		
